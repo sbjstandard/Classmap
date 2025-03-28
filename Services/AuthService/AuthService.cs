@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using ClassMap.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Text;
 
 namespace ClassMap.Services.AuthService
 {
@@ -207,13 +208,20 @@ public class AuthService : IAuthService
                 new Claim(ClaimTypes.Role, user.Role)
             };
 
-            var key = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(64)); // 64 bytes = 512 bits
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(_configuration.GetValue<string>("Appsettings:Token")!));
+
+
+
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512Signature);
 
             var token = new JwtSecurityToken(
+                    issuer: _configuration.GetValue<string>("Appsettings:Issuer"),
+                    audience: _configuration.GetValue<string>("Appsettings:Audience"),
                     claims: claims,
                     expires: DateTime.Now.AddDays(1),
-                    signingCredentials: creds);
+                    signingCredentials: creds
+                    );
 
             var jwt = new JwtSecurityTokenHandler().WriteToken(token);
 

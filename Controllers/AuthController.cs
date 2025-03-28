@@ -92,9 +92,3 @@ public class AuthController : ControllerBase
         Response.Cookies.Append("refreshToken", tokenDto.RefreshToken, cookieOptions);
     }
 }
-
-public class TokenRequest
-{
-    public string Token { get; set; } = string.Empty;
-    public string RefreshToken { get; set; } = string.Empty;
-}

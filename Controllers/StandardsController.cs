@@ -23,7 +23,7 @@ namespace ClassMap.Controllers
         }
 
         // GET: api/Standards
-        [HttpGet]
+        [HttpGet, Authorize(Roles = "Customer")]
         public async Task<ActionResult<IEnumerable<Standard>>> GetStandards()
         {
             return await _context.Standards.ToListAsync();

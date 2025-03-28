@@ -31,7 +31,7 @@ namespace ClassMap.Controllers
 
         // GET: api/Items/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Item>> GetItem(int id)
+        public async Task<ActionResult<Item>> GetItem(short id)
         {
             var item = await _context.Items.FindAsync(id);
 
