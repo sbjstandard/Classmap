@@ -1,0 +1,6 @@
+@ClassMap_HostAddress = http://localhost:5201
+
+GET {{ClassMap_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
