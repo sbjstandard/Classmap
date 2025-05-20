@@ -19,7 +19,6 @@ public class AuthService : IAuthService
         private readonly IConfiguration _configuration;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly double _tokenExpirationTime;
-        private readonly double _refreshTokenExpirationTime;
 
         // Update the constructor in AuthService.cs to use ClassificationMappingContext instead of DbContext
         public AuthService(ClassificationMappingContext context,
@@ -29,6 +28,9 @@ public class AuthService : IAuthService
             _context = context;
             _configuration = configuration;
             _httpContextAccessor = httpContextAccessor;
+
+            // Configure token expiration with a sensible default of 60 minutes
+            _tokenExpirationTime = _configuration.GetValue<double>("Jwt:AccessTokenExpirationMinutes", 60);
         }
 
         public int GetUserId()
