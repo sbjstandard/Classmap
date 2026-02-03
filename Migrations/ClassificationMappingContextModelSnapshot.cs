@@ -45,7 +45,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("ApiKeyID");
 
-                    b.ToTable("ApiKeys");
+                    b.ToTable("ApiKeys", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.ClassificationCode", b =>
@@ -84,7 +84,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("ClassificationCodeID");
 
-                    b.ToTable("ClassificationCodes");
+                    b.ToTable("ClassificationCodes", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.Crosswalk", b =>
@@ -121,7 +121,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("CrosswalkID");
 
-                    b.ToTable("Crosswalks");
+                    b.ToTable("Crosswalks", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.FailedLoginAttempt", b =>
@@ -140,7 +140,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FailedLoginAttempts");
+                    b.ToTable("FailedLoginAttempts", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.Item", b =>
@@ -157,7 +157,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("ItemID");
 
-                    b.ToTable("Items");
+                    b.ToTable("Items", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.Standard", b =>
@@ -188,7 +188,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("StandardID");
 
-                    b.ToTable("Standards");
+                    b.ToTable("Standards", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.User", b =>
@@ -250,7 +250,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.UserToken", b =>
@@ -282,7 +282,7 @@ namespace ClassMap.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserTokens");
+                    b.ToTable("UserTokens", (string)null);
                 });
 
             modelBuilder.Entity("ClassMap.Models.UserToken", b =>

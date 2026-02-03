@@ -1,0 +1,233 @@
+/* Item Mappings Modal Styles */
+.item-mappings-container {
+    padding: 1rem 0;
+    background: #ffffff;
+}
+
+/* Wider modal for item mappings */
+.modal-overlay:has(.item-mappings-container) .modal {
+    max-width: 1200px;
+}
+
+.clickable-row {
+    transition: background-color 0.2s ease;
+}
+
+.clickable-row:hover {
+    background-color: rgba(99, 102, 241, 0.05) !important;
+}
+
+.standards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+    gap: 1.5rem;
+}
+
+/* Single column on smaller screens */
+@media (max-width: 1100px) {
+    .standards-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.standard-mapping-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.standard-mapping-card:hover {
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+    border-color: #a5b4fc;
+    transform: translateY(-2px);
+}
+
+.standard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid #f1f5f9;
+}
+
+.standard-header h5 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+}
+
+.standard-name {
+    color: #4a5568 !important;
+    font-weight: 500 !important;
+}
+
+.badge {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: white;
+    padding: 0.375rem 0.875rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    box-shadow: 0 2px 4px rgba(99, 102, 241, 0.25);
+}
+
+.codes-list {
+    max-height: none;
+    overflow-y: visible;
+}
+
+.code-item {
+    transition: all 0.2s ease;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.code-item:hover {
+    background: #f0f9ff !important;
+    transform: translateX(4px);
+    border-color: #bae6fd;
+    box-shadow: 0 2px 8px rgba(56, 189, 248, 0.15);
+}
+
+.code-item code {
+    background: #6366f1 !important;
+    color: white !important;
+    font-weight: 600 !important;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+    white-space: normal;
+}
+
+.code-item > div:first-of-type {
+    color: #1e293b;
+    font-weight: 600;
+}
+
+.code-item > div:nth-child(2) {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.4;
+}
+
+.code-item > div:last-of-type {
+    color: #64748b !important;
+    line-height: 1.6;
+}
+
+.crosswalk-detail-card {
+    transition: all 0.2s ease;
+    border: 2px solid #e0e0e0 !important;
+}
+
+.crosswalk-detail-card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    border-color: #6366f1 !important;
+}
+
+.crosswalk-detail-card code {
+    color: #1e293b !important;
+    font-weight: 600 !important;
+    background: #e2e8f0 !important;
+    word-break: break-word;
+}
+
+.crosswalk-detail-card .font-weight-600 {
+    color: #1e293b !important;
+}
+
+/* Ensure text wraps properly in narrow columns */
+.crosswalk-detail-card > div > div {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    hyphens: auto;
+}
+
+details summary {
+    user-select: none;
+    list-style: none;
+    color: #1e293b;
+    font-weight: 600;
+}
+
+details summary::-webkit-details-marker {
+    display: none;
+}
+
+details summary::before {
+    content: "?";
+    display: inline-block;
+    margin-right: 0.5rem;
+    transition: transform 0.2s;
+    color: #6366f1;
+}
+
+details[open] summary::before {
+    transform: rotate(90deg);
+}
+
+/* Scrollbar Styling for Mappings */
+.codes-list::-webkit-scrollbar,
+.crosswalks-list::-webkit-scrollbar {
+    width: 8px;
+}
+
+.codes-list::-webkit-scrollbar-track,
+.crosswalks-list::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+
+.codes-list::-webkit-scrollbar-thumb,
+.crosswalks-list::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 4px;
+}
+
+.codes-list::-webkit-scrollbar-thumb:hover,
+.crosswalks-list::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+/* Modal title improvements */
+#modal-title {
+    color: #1e293b !important;
+}
+
+#modal-title > div > div:first-child {
+    color: #0f172a !important;
+}
+
+#modal-title > div > div:last-child {
+    color: #475569 !important;
+    font-weight: 500 !important;
+}
+
+/* Empty state text */
+.empty-state h3 {
+    color: #1e293b !important;
+}
+
+.empty-state p {
+    color: #64748b !important;
+}
+
+/* Source/Target labels */
+[style*="color: #666"] {
+    color: #64748b !important;
+}
+
+/* Relationship and notes text */
+[style*="color: #666"][style*="font-size: 0.875rem"] {
+    color: #475569 !important;
+}
+

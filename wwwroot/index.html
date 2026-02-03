@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClassMap - Classification Mapping System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/item-mappings.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="login-screen" class="screen active">
+            <div class="login-container">
+                <div class="login-header">
+                    <div class="logo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <h1>ClassMap</h1>
+                    <p>Classification Mapping System</p>
+                </div>
+                
+                <!-- Login Form -->
+                <form id="login-form" class="login-form">
+                    <div class="form-group">
+                        <label for="username">Email</label>
+                        <input type="email" id="username" name="username" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <span>Sign In</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                    <div id="login-error" class="error-message hidden"></div>
+                    <div class="auth-switch">
+                        <span>Don't have an account?</span>
+                        <button type="button" class="btn-link" onclick="app.showRegister()">Create one</button>
+                    </div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="register-form" class="login-form hidden">
+                    <div class="form-group">
+                        <label for="reg-email">Email</label>
+                        <input type="email" id="reg-email" name="email" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" name="password" required autocomplete="new-password" minlength="6">
+                        <small class="form-hint">Minimum 6 characters</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-confirm-password">Confirm Password</label>
+                        <input type="password" id="reg-confirm-password" name="confirmPassword" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <span>Create Account</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <line x1="20" y1="8" x2="20" y2="14"/>
+                            <line x1="23" y1="11" x2="17" y2="11"/>
+                        </svg>
+                    </button>
+                    <div id="register-error" class="error-message hidden"></div>
+                    <div id="register-success" class="success-message hidden"></div>
+                    <div class="auth-switch">
+                        <span>Already have an account?</span>
+                        <button type="button" class="btn-link" onclick="app.showLogin()">Sign in</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <div id="main-screen" class="screen hidden">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <div class="logo-small">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <span class="brand">ClassMap</span>
+                </div>
+                <nav class="sidebar-nav">
+                    <a href="#" class="nav-item active" data-section="dashboard">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7"/>
+                            <rect x="14" y="3" width="7" height="7"/>
+                            <rect x="14" y="14" width="7" height="7"/>
+                            <rect x="3" y="14" width="7" height="7"/>
+                        </svg>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="items">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                        </svg>
+                        <span>Items</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="codes">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="16 18 22 12 16 6"/>
+                            <polyline points="8 6 2 12 8 18"/>
+                        </svg>
+                        <span>Classification Codes</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="crosswalks">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                        <span>Crosswalks</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="standards">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                        </svg>
+                        <span>Standards</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="browser">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="3" y1="9" x2="21" y2="9"/>
+                            <line x1="9" y1="21" x2="9" y2="9"/>
+                        </svg>
+                        <span>Classification Browser</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="translator">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 8l6 6"/>
+                            <path d="M4 14l6-6 2-3"/>
+                            <path d="M2 5h12"/>
+                            <path d="M7 2v3"/>
+                            <path d="M22 22l-5-10-5 10"/>
+                            <path d="M14 18h6"/>
+                        </svg>
+                        <span>Translator</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="mapper">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="2" y1="12" x2="22" y2="12"/>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        </svg>
+                        <span>Code Mapper</span>
+                    </a>
+                </nav>
+                <div class="sidebar-footer">
+                    <button id="logout-btn" class="nav-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <header class="content-header">
+                    <h2 id="section-title">Dashboard</h2>
+                    <div class="header-actions">
+                        <div class="search-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                            <input type="text" id="global-search" placeholder="Search...">
+                        </div>
+                        <div class="user-info">
+                            <span id="user-display"></span>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="content-body">
+                    <!-- Dashboard Section -->
+                    <section id="dashboard-section" class="content-section active">
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-icon items">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-items">-</span>
+                                    <span class="stat-label">Items</span>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon codes">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="16 18 22 12 16 6"/>
+                                        <polyline points="8 6 2 12 8 18"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-codes">-</span>
+                                    <span class="stat-label">Classification Codes</span>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon crosswalks">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="18" y1="20" x2="18" y2="10"/>
+                                        <line x1="12" y1="20" x2="12" y2="4"/>
+                                        <line x1="6" y1="20" x2="6" y2="14"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-crosswalks">-</span>
+                                    <span class="stat-label">Crosswalks</span>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon standards">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                        <polyline points="14 2 14 8 20 8"/>
+                                    </svg>
+                                </div>
+                                <div class="stat-info">
+                                    <span class="stat-value" id="stat-standards">-</span>
+                                    <span class="stat-label">Standards</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="quick-actions">
+                            <h3>Quick Actions</h3>
+                            <div class="action-buttons">
+                                <button class="btn btn-primary" onclick="app.showMappingCoveragePanel()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <path d="M18 20V10M12 20V4M6 20v-6"/>
+                                    </svg>
+                                    View Coverage
+                                </button>
+                                <button class="btn btn-secondary" onclick="app.exportCodes()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                                    </svg>
+                                    Export Codes
+                                </button>
+                                <button class="btn btn-secondary" onclick="app.exportCrosswalks()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                                    </svg>
+                                    Export Crosswalks
+                                </button>
+                                <button class="btn btn-accent" onclick="app.checkDataQuality()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                        <polyline points="22 4 12 14.01 9 11.01"/>
+                                    </svg>
+                                    Check Quality
+                                </button>
+                                <button class="btn" onclick="app.showRecentActivityPanel()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                    Recent Activity
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Coverage Panel (Hidden by default) -->
+                        <div id="coverage-panel" class="panel hidden">
+                            <div class="panel-header">
+                                <h3>Mapping Coverage</h3>
+                                <button class="btn-close" onclick="document.getElementById('coverage-panel').classList.add('hidden')">?</button>
+                            </div>
+                            <div class="panel-body">
+                                <div id="coverage-summary" class="coverage-summary"></div>
+                                <div id="coverage-details" class="coverage-details"></div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity Panel (Hidden by default) -->
+                        <div id="activity-panel" class="panel hidden">
+                            <div class="panel-header">
+                                <h3>Recent Activity</h3>
+                                <button class="btn-close" onclick="document.getElementById('activity-panel').classList.add('hidden')">?</button>
+                            </div>
+                            <div class="panel-body">
+                                <div id="activity-list" class="activity-list"></div>
+                            </div>
+                        </div>
+
+                        <div class="quick-actions">
+                            <h3>Quick Actions</h3>
+                            <div class="action-buttons">
+                                <button class="btn btn-secondary" onclick="app.showSection('mapper')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <line x1="2" y1="12" x2="22" y2="12"/>
+                                    </svg>
+                                    Map Classification Code
+                                </button>
+                                <button class="btn btn-secondary" onclick="app.showSection('items')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="12" y1="5" x2="12" y2="19"/>
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                    Add New Item
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Items Section -->
+                    <section id="items-section" class="content-section hidden">
+                        <div class="section-header">
+                            <div class="section-actions">
+                                <button class="btn btn-primary" onclick="app.showModal('item')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="12" y1="5" x2="12" y2="19"/>
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                    Add Item
+                                </button>
+                            </div>
+                        </div>
+                        <div class="data-table-container">
+                            <table class="data-table" id="items-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Classification Codes Section -->
+                    <section id="codes-section" class="content-section hidden">
+                        <div class="section-header">
+                            <div class="filter-group">
+                                <label for="standard-filter">Filter by Standard:</label>
+                                <select id="standard-filter" onchange="app.loadClassificationCodes()">
+                                    <option value="">All Standards</option>
+                                </select>
+                            </div>
+                            <div class="section-actions">
+                                <button class="btn btn-secondary" onclick="app.exportCodes(document.getElementById('standard-filter').value || null)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                                    </svg>
+                                    Export
+                                </button>
+                                <button class="btn btn-secondary" onclick="app.showImportCodesDialog()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                                    </svg>
+                                    Import
+                                </button>
+                                <button class="btn btn-primary" onclick="app.showModal('code')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="12" y1="5" x2="12" y2="19"/>
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                    Add Code
+                                </button>
+                            </div>
+                        </div>
+                        <div class="data-table-container">
+                            <table class="data-table" id="codes-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Standard</th>
+                                        <th>Code</th>
+                                        <th>Name</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Crosswalks Section -->
+                    <section id="crosswalks-section" class="content-section hidden">
+                        <div class="section-header">
+                            <div class="section-actions">
+                                <button class="btn btn-secondary" onclick="app.exportCrosswalks()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                                    </svg>
+                                    Export
+                                </button>
+                                <button class="btn btn-primary" onclick="app.showModal('crosswalk')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="12" y1="5" x2="12" y2="19"/>
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                    Add Crosswalk
+                                </button>
+                            </div>
+                        </div>
+                        <div class="data-table-container">
+                            <table class="data-table" id="crosswalks-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Item</th>
+                                        <th>Source System</th>
+                                        <th>Target System</th>
+                                        <th>Relationship</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Standards Section -->
+                    <section id="standards-section" class="content-section hidden">
+                        <div class="section-header">
+                            <div class="section-actions">
+                                <button class="btn btn-primary" onclick="app.showModal('standard')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="12" y1="5" x2="12" y2="19"/>
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                    Add Standard
+                                </button>
+                            </div>
+                        </div>
+                        <div class="data-table-container">
+                            <table class="data-table" id="standards-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Standard Number</th>
+                                        <th>Name</th>
+                                        <th>Version</th>
+                                        <th>Publication Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Classification Browser Section -->
+                    <section id="browser-section" class="content-section hidden">
+                        <div class="browser-container">
+                            <div class="browser-header">
+                                <div class="form-group">
+                                    <label for="browser-standard">Select Standard</label>
+                                    <select id="browser-standard" onchange="app.loadBrowserCodes()">
+                                        <option value="">Choose a standard to browse...</option>
+                                    </select>
+                                </div>
+                                <div class="browser-search">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"/>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                    </svg>
+                                    <input type="text" id="browser-search" placeholder="Filter codes..." oninput="app.filterBrowserCodes()">
+                                </div>
+                            </div>
+                            <div class="browser-layout">
+                                <!-- Left Panel: Code List -->
+                                <div class="browser-panel browser-list">
+                                    <div class="panel-header">
+                                        <h4>Classification Codes</h4>
+                                        <span id="browser-count" class="badge">0</span>
+                                    </div>
+                                    <div class="panel-body" id="browser-codes-list">
+                                        <div class="empty-state">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="16 18 22 12 16 6"/>
+                                                <polyline points="8 6 2 12 8 18"/>
+                                            </svg>
+                                            <p>Select a standard to view its classification codes</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Right Panel: Mappings -->
+                                <div class="browser-panel browser-mappings">
+                                    <div class="panel-header">
+                                        <h4>Mapped Classifications</h4>
+                                    </div>
+                                    <div class="panel-body" id="browser-mappings-list">
+                                        <div class="empty-state">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <line x1="18" y1="20" x2="18" y2="10"/>
+                                                <line x1="12" y1="20" x2="12" y2="4"/>
+                                                <line x1="6" y1="20" x2="6" y2="14"/>
+                                            </svg>
+                                            <p>Select a code to view its mappings</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Translator Section -->
+                    <section id="translator-section" class="content-section hidden">
+                        <div class="translator-container">
+                            <div class="translator-intro">
+                                <h3>???? Norwegian ? International Classification Translator</h3>
+                                <p>Translate your Norwegian classification codes (NS 3451, TFM, etc.) to international standards (OmniClass, Uniclass, IFC) in one click.</p>
+                            </div>
+                            
+                            <div class="translator-input-section">
+                                <div class="translator-row">
+                                    <div class="form-group">
+                                        <label for="translator-source-standard">Source Standard (Norwegian)</label>
+                                        <select id="translator-source-standard" onchange="app.loadTranslatorCodes()">
+                                            <option value="">Select your standard...</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group translator-code-input">
+                                        <label for="translator-source-code">Code or Search</label>
+                                        <div class="input-with-dropdown">
+                                            <input type="text" id="translator-source-code" placeholder="Type code or search by name..." oninput="app.searchTranslatorCodes()">
+                                            <div id="translator-suggestions" class="suggestions-dropdown hidden"></div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group translator-btn-group">
+                                        <label>&nbsp;</label>
+                                        <button class="btn btn-primary" onclick="app.translateCode()">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M5 8l6 6"/>
+                                                <path d="M4 14l6-6 2-3"/>
+                                                <path d="M2 5h12"/>
+                                                <path d="M7 2v3"/>
+                                            </svg>
+                                            Translate
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Source Code Display -->
+                            <div id="translator-source-display" class="translator-source-display hidden">
+                                <div class="source-card">
+                                    <div class="source-badge">SOURCE</div>
+                                    <div class="source-standard" id="translator-source-standard-name"></div>
+                                    <div class="source-code-value" id="translator-source-code-value"></div>
+                                    <div class="source-name" id="translator-source-name"></div>
+                                    <div class="source-description" id="translator-source-description"></div>
+                                </div>
+                            </div>
+
+                            <!-- Translation Results -->
+                            <div id="translator-results" class="translator-results hidden">
+                                <div class="results-header">
+                                    <h4>International Equivalents</h4>
+                                    <div class="results-actions">
+                                        <button class="btn btn-sm btn-secondary" onclick="app.copyAllTranslations()">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                            </svg>
+                                            Copy All
+                                        </button>
+                                        <button class="btn btn-sm btn-secondary" onclick="app.exportTranslations()">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                                <polyline points="7 10 12 15 17 10"/>
+                                                <line x1="12" y1="15" x2="12" y2="3"/>
+                                            </svg>
+                                            Export CSV
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="translator-results-grid" class="results-grid">
+                                    <!-- Dynamic content -->
+                                </div>
+                            </div>
+
+                            <!-- No Results -->
+                            <div id="translator-no-results" class="translator-no-results hidden">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="8" x2="12" y2="12"/>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                                </svg>
+                                <h4>No translations found</h4>
+                                <p>This code doesn't have any mapped equivalents in other standards yet.</p>
+                            </div>
+
+                            <!-- Batch Translation -->
+                            <div class="batch-section">
+                                <h4>Batch Translation</h4>
+                                <p>Have multiple codes? Paste them below (one per line) to translate all at once.</p>
+                                <div class="batch-input-row">
+                                    <textarea id="batch-codes" placeholder="Enter codes here, one per line...&#10;Example:&#10;21&#10;22.1&#10;23.2" rows="5"></textarea>
+                                    <button class="btn btn-primary" onclick="app.batchTranslate()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="17 1 21 5 17 9"/>
+                                            <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                                            <polyline points="7 23 3 19 7 15"/>
+                                            <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                                        </svg>
+                                        Translate All
+                                    </button>
+                                </div>
+                                <div id="batch-results" class="batch-results hidden"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Code Mapper Section -->
+                    <section id="mapper-section" class="content-section hidden">
+                        <div class="mapper-container">
+                            <h3>Classification Code Mapper</h3>
+                            <p class="mapper-description">Map a classification code from one standard to another using crosswalk relationships.</p>
+                            <div class="mapper-form">
+                                <div class="mapper-row">
+                                    <div class="form-group">
+                                        <label for="source-standard">Source Standard</label>
+                                        <select id="source-standard" required>
+                                            <option value="">Select Standard</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="source-code">Source Code</label>
+                                        <input type="text" id="source-code" placeholder="Enter code" required>
+                                    </div>
+                                </div>
+                                <div class="mapper-arrow">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                        <polyline points="12 5 19 12 12 19"/>
+                                    </svg>
+                                </div>
+                                <div class="mapper-row">
+                                    <div class="form-group">
+                                        <label for="target-standard">Target Standard</label>
+                                        <select id="target-standard" required>
+                                            <option value="">Select Standard</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary btn-full" onclick="app.mapCode()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <line x1="2" y1="12" x2="22" y2="12"/>
+                                    </svg>
+                                    Map Code
+                                </button>
+                            </div>
+                            <div id="mapper-result" class="mapper-result hidden">
+                                <h4>Mapping Result</h4>
+                                <div class="result-card">
+                                    <div class="result-field">
+                                        <span class="result-label">Code:</span>
+                                        <span id="result-code" class="result-value"></span>
+                                    </div>
+                                    <div class="result-field">
+                                        <span class="result-label">Name:</span>
+                                        <span id="result-name" class="result-value"></span>
+                                    </div>
+                                    <div class="result-field">
+                                        <span class="result-label">Description:</span>
+                                        <span id="result-description" class="result-value"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+
+        <!-- Modal -->
+        <div id="modal-overlay" class="modal-overlay hidden">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3 id="modal-title">Add Item</h3>
+                    <button class="modal-close" onclick="app.closeModal()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body" id="modal-body">
+                    <!-- Dynamic form content -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2270 @@
+// ClassMap Application
+const app = {
+    token: null,
+    currentUser: null,
+    standards: [],
+    currentPage: {},
+    pageSize: 50,
+    recentActivity: [],
+    undoStack: [],
+    redoStack: [],
+
+    // Initialize the application
+    init() {
+        this.checkAuth();
+        this.bindEvents();
+        this.setupKeyboardShortcuts();
+        this.loadRecentActivity();
+    },
+
+    // Check if user is authenticated
+    checkAuth() {
+        const token = localStorage.getItem('token');
+        const user = localStorage.getItem('user');
+        if (token && user) {
+            this.token = token;
+            this.currentUser = user;
+            this.showMainScreen();
+        }
+    },
+
+    // Bind event listeners
+    bindEvents() {
+        // Login form
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.login();
+        });
+
+        // Register form
+        document.getElementById('register-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.register();
+        });
+
+        // Logout button
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            this.logout();
+        });
+
+        // Navigation
+        document.querySelectorAll('.nav-item[data-section]').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = item.dataset.section;
+                this.showSection(section);
+            });
+        });
+
+        // Global search
+        document.getElementById('global-search').addEventListener('input', (e) => {
+            this.handleSearch(e.target.value);
+        });
+    },
+
+    // Show login form
+    showLogin() {
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('register-form').classList.add('hidden');
+        document.getElementById('login-error').classList.add('hidden');
+        document.getElementById('register-error').classList.add('hidden');
+        document.getElementById('register-success').classList.add('hidden');
+    },
+
+    // Show register form
+    showRegister() {
+        document.getElementById('login-form').classList.add('hidden');
+        document.getElementById('register-form').classList.remove('hidden');
+        document.getElementById('login-error').classList.add('hidden');
+        document.getElementById('register-error').classList.add('hidden');
+        document.getElementById('register-success').classList.add('hidden');
+    },
+
+    // Login
+    async login() {
+        const email = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const errorEl = document.getElementById('login-error');
+
+        try {
+            const response = await fetch('/api/Auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+            console.log('Login response:', data);
+
+            if (response.ok && data.success) {
+                this.token = data.data.accessToken;
+                this.currentUser = email;
+                localStorage.setItem('token', this.token);
+                localStorage.setItem('user', email);
+                errorEl.classList.add('hidden');
+                this.showMainScreen();
+            } else {
+                errorEl.textContent = data.message || 'Login failed';
+                errorEl.classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            errorEl.textContent = 'Connection error. Please try again.';
+            errorEl.classList.remove('hidden');
+        }
+    },
+
+    // Register
+    async register() {
+        const email = document.getElementById('reg-email').value;
+        const password = document.getElementById('reg-password').value;
+        const confirmPassword = document.getElementById('reg-confirm-password').value;
+        const errorEl = document.getElementById('register-error');
+        const successEl = document.getElementById('register-success');
+
+        // Client-side validation
+        if (password !== confirmPassword) {
+            errorEl.textContent = 'Passwords do not match.';
+            errorEl.classList.remove('hidden');
+            successEl.classList.add('hidden');
+            return;
+        }
+
+        if (password.length < 6) {
+            errorEl.textContent = 'Password must be at least 6 characters.';
+            errorEl.classList.remove('hidden');
+            successEl.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/Auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, confirmPassword })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                errorEl.classList.add('hidden');
+                successEl.textContent = 'Account created successfully! You can now sign in.';
+                successEl.classList.remove('hidden');
+                
+                // Clear the form
+                document.getElementById('reg-email').value = '';
+                document.getElementById('reg-password').value = '';
+                document.getElementById('reg-confirm-password').value = '';
+
+                // Switch to login after 2 seconds
+                setTimeout(() => {
+                    this.showLogin();
+                    document.getElementById('username').value = email;
+                }, 2000);
+            } else {
+                errorEl.textContent = data.message || 'Registration failed';
+                errorEl.classList.remove('hidden');
+                successEl.classList.add('hidden');
+            }
+        } catch (error) {
+            errorEl.textContent = 'Connection error. Please try again.';
+            errorEl.classList.remove('hidden');
+            successEl.classList.add('hidden');
+        }
+    },
+
+    // Logout
+    logout() {
+        this.token = null;
+        this.currentUser = null;
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        document.getElementById('login-screen').classList.add('active');
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('main-screen').classList.remove('active');
+        document.getElementById('main-screen').classList.add('hidden');
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        this.showLogin();
+    },
+
+    // Show main screen after login
+    async showMainScreen() {
+        document.getElementById('login-screen').classList.remove('active');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-screen').classList.add('active');
+        document.getElementById('main-screen').classList.remove('hidden');
+        document.getElementById('user-display').textContent = this.currentUser;
+
+        // Load initial data
+        await this.loadStandards();
+        this.loadDashboard();
+    },
+
+    // Show a specific section
+    showSection(section) {
+        // Update navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        document.querySelector(`.nav-item[data-section="${section}"]`)?.classList.add('active');
+
+        // Update section visibility
+        document.querySelectorAll('.content-section').forEach(sec => {
+            sec.classList.remove('active');
+            sec.classList.add('hidden');
+        });
+        document.getElementById(`${section}-section`).classList.add('active');
+        document.getElementById(`${section}-section`).classList.remove('hidden');
+
+        // Update title
+        const titles = {
+            dashboard: 'Dashboard',
+            items: 'Items',
+            codes: 'Classification Codes',
+            crosswalks: 'Crosswalks',
+            standards: 'Standards',
+            browser: 'Classification Browser',
+            translator: 'Classification Translator',
+            mapper: 'Code Mapper'
+        };
+        document.getElementById('section-title').textContent = titles[section] || section;
+
+        // Load section data
+        switch (section) {
+            case 'dashboard':
+                this.loadDashboard();
+                break;
+            case 'items':
+                this.loadItems();
+                break;
+            case 'codes':
+                this.loadClassificationCodes();
+                break;
+            case 'crosswalks':
+                this.loadCrosswalks();
+                break;
+            case 'standards':
+                this.loadStandardsTable();
+                break;
+            case 'browser':
+                this.setupBrowser();
+                break;
+            case 'translator':
+                this.setupTranslator();
+                break;
+            case 'mapper':
+                this.setupMapper();
+                break;
+        }
+    },
+
+    // API helper
+    async api(endpoint, options = {}) {
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${this.token}`
+        };
+
+        const response = await fetch(`/api/${endpoint}`, {
+            ...options,
+            headers: { ...headers, ...options.headers }
+        });
+
+        if (response.status === 401) {
+            this.logout();
+            throw new Error('Session expired');
+        }
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        if (response.status === 204) {
+            return null;
+        }
+
+        return response.json();
+    },
+
+    // Load dashboard stats
+    async loadDashboard() {
+        try {
+            const [items, codes, crosswalks, standards] = await Promise.all([
+                this.api('Items'),
+                this.api('ClassificationCodes'),
+                this.api('Crosswalks'),
+                this.api('Standards')
+            ]);
+
+            document.getElementById('stat-items').textContent = items.length.toLocaleString();
+            document.getElementById('stat-codes').textContent = codes.length.toLocaleString();
+            document.getElementById('stat-crosswalks').textContent = crosswalks.length.toLocaleString();
+            document.getElementById('stat-standards').textContent = standards.length.toLocaleString();
+        } catch (error) {
+            console.error('Error loading dashboard:', error);
+        }
+    },
+
+    // Load standards
+    async loadStandards() {
+        try {
+            this.standards = await this.api('Standards');
+            this.populateStandardDropdowns();
+        } catch (error) {
+            console.error('Error loading standards:', error);
+        }
+    },
+
+    // Populate standard dropdowns
+    populateStandardDropdowns() {
+        const dropdowns = ['standard-filter', 'source-standard', 'target-standard', 'browser-standard', 'translator-source-standard'];
+        dropdowns.forEach(id => {
+            const select = document.getElementById(id);
+            if (select) {
+                const currentValue = select.value;
+                const firstOption = select.options[0];
+                select.innerHTML = '';
+                select.appendChild(firstOption);
+                this.standards.forEach(s => {
+                    const option = document.createElement('option');
+                    option.value = s.standardID;
+                    option.textContent = `${s.standardNumberDated} - ${s.standardName}`;
+                    select.appendChild(option);
+                });
+                select.value = currentValue;
+            }
+        });
+    },
+
+    // Load items
+    async loadItems() {
+        const tbody = document.querySelector('#items-table tbody');
+        tbody.innerHTML = '<tr><td colspan="3" class="loading"><div class="spinner"></div>Loading...</td></tr>';
+
+        try {
+            const items = await this.api('Items');
+            tbody.innerHTML = items.map(item => `
+                <tr class="clickable-row" onclick="app.showItemMappings(${item.itemID})" style="cursor: pointer;">
+                    <td>${item.itemID}</td>
+                    <td>
+                        <strong>${this.escapeHtml(item.itemName)}</strong>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 4px;">
+                            <svg style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="9 11 12 14 22 4"></polyline>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                            </svg>
+                            Click to view all mappings
+                        </div>
+                    </td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); app.showItemMappings(${item.itemID})">
+                                View Mappings
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); app.editItem(${item.itemID})">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); app.deleteItem(${item.itemID})">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="3">Error loading items</td></tr>';
+            this.showToast('Error loading items', 'error');
+        }
+    },
+
+    // Show item mappings in a modal
+    async showItemMappings(itemId) {
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+
+        modalTitle.textContent = 'Loading...';
+        modalBody.innerHTML = '<div class="loading"><div class="spinner"></div>Loading item mappings...</div>';
+        modalOverlay.classList.remove('hidden');
+
+        try {
+            const response = await this.api(`Items/${itemId}/mappings`);
+            
+            modalTitle.innerHTML = `
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <div style="font-size: 1.25rem; font-weight: 600; color: #1e293b;">Mappings for: ${this.escapeHtml(response.item.name)}</div>
+                    <div style="font-size: 0.875rem; font-weight: 500; color: #64748b;">
+                        Item ID: ${response.item.id} • ${response.totalMappings} total crosswalk${response.totalMappings !== 1 ? 's' : ''}
+                    </div>
+                </div>
+            `;
+
+            if (response.mappingsByStandard.length === 0) {
+                modalBody.innerHTML = `
+                    <div class="empty-state" style="padding: 3rem 1rem;">
+                        <svg style="width: 64px; height: 64px; margin-bottom: 1rem; color: #ccc;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <h3 style="margin-bottom: 0.5rem; color: #1e293b;">No Mappings Found</h3>
+                        <p style="color: #64748b;">This item has not been mapped to any classification codes yet.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Build HTML for mappings organized by standard
+            let html = `
+                <div class="item-mappings-container">
+                    <div class="mappings-summary">
+                        <h4 style="margin: 0 0 1.5rem 0; color: #1e293b; font-size: 1.125rem; font-weight: 600;">Classification Codes by Standard</h4>
+                        <div class="standards-grid">
+            `;
+
+            for (const std of response.mappingsByStandard) {
+                html += `
+                    <div class="standard-mapping-card">
+                        <div class="standard-header">
+                            <h5 style="margin: 0; color: #1e293b;">
+                                ${this.escapeHtml(std.standardNumber)}
+                            </h5>
+                            <span class="badge">${std.codes.length} code${std.codes.length !== 1 ? 's' : ''}</span>
+                        </div>
+                        <div class="codes-list">
+                `;
+
+                for (const code of std.codes) {
+                    html += `
+                        <div class="code-item" style="padding: 1rem; background: #f8fafc; border-radius: 8px; margin-bottom: 0.75rem;">
+                            <div style="margin-bottom: 0.5rem;">
+                                <code style="background: #6366f1; color: white; padding: 0.375rem 0.75rem; border-radius: 6px; font-weight: 600; font-size: 0.875rem;">
+                                    ${this.escapeHtml(code.code)}
+                                </code>
+                            </div>
+                            <div style="font-weight: 600; font-size: 1rem; color: #1e293b; margin-bottom: 0.5rem;">${this.escapeHtml(code.name)}</div>
+                            ${code.description ? `
+                                <div style="font-size: 0.875rem; color: #64748b; line-height: 1.5;">
+                                    ${this.escapeHtml(code.description)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += `
+                        </div>
+                    </div>
+
+                    <details style="margin-top: 2rem;" open>
+                        <summary style="cursor: pointer; font-weight: 600; padding: 0.75rem; background: #f8f9fa; border-radius: 6px; margin-bottom: 1rem; color: #1e293b;">
+                            <span style="font-size: 1rem;">All Crosswalk Details (${response.allMappings.length})</span>
+                        </summary>
+                        <div class="crosswalks-list" style="max-height: 400px; overflow-y: auto;">
+            `;
+
+            for (const mapping of response.allMappings) {
+                html += `
+                    <div class="crosswalk-detail-card" style="padding: 1rem; border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 0.75rem; background: white;">
+                        <div style="display: flex; align-items: flex-start; gap: 1.5rem; margin-bottom: 0.75rem;">
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Source</div>
+                                <div style="font-weight: 600; color: #1e293b;">${this.escapeHtml(mapping.sourceSystem.standardNumber)}</div>
+                                ${mapping.sourceCode ? `
+                                    <div style="margin-top: 0.5rem;">
+                                        <code style="background: #e2e8f0; padding: 0.25rem 0.5rem; border-radius: 4px; color: #1e293b; font-weight: 600;">${this.escapeHtml(mapping.sourceCode.code)}</code>
+                                        <div style="font-size: 0.875rem; margin-top: 0.25rem; color: #1e293b;">${this.escapeHtml(mapping.sourceCode.name)}</div>
+                                    </div>
+                                ` : '<div style="color: #94a3b8; font-style: italic;">No source code</div>'}
+                            </div>
+                            <div style="font-size: 1.5rem; color: #6366f1; font-weight: bold; flex-shrink: 0;">?</div>
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Target</div>
+                                <div style="font-weight: 600; color: #1e293b;">${this.escapeHtml(mapping.targetSystem.standardNumber)}</div>
+                                ${mapping.targetCode ? `
+                                    <div style="margin-top: 0.5rem;">
+                                        <code style="background: #e2e8f0; padding: 0.25rem 0.5rem; border-radius: 4px; color: #1e293b; font-weight: 600;">${this.escapeHtml(mapping.targetCode.code)}</code>
+                                        <div style="font-size: 0.875rem; margin-top: 0.25rem; color: #1e293b;">${this.escapeHtml(mapping.targetCode.name)}</div>
+                                    </div>
+                                ` : '<div style="color: #94a3b8; font-style: italic;">No target code</div>'}
+                            </div>
+                        </div>
+                        ${mapping.relationshipType || mapping.notes ? `
+                            <div style="padding-top: 0.75rem; border-top: 1px solid #e2e8f0; font-size: 0.875rem; color: #475569;">
+                                ${mapping.relationshipType ? `<div><strong style="color: #1e293b;">Relationship:</strong> ${this.escapeHtml(mapping.relationshipType)}</div>` : ''}
+                                ${mapping.notes ? `<div><strong style="color: #1e293b;">Notes:</strong> ${this.escapeHtml(mapping.notes)}</div>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            html += `
+                        </div>
+                    </details>
+                </div>
+            `;
+
+            modalBody.innerHTML = html;
+
+        } catch (error) {
+            console.error('Error loading item mappings:', error);
+            modalBody.innerHTML = `
+                <div class="empty-state" style="padding: 3rem 1rem;">
+                    <svg style="width: 64px; height: 64px; margin-bottom: 1rem; color: #ff6b6b;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" y1="9" x2="9" y2="15"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/>
+                    </svg>
+                    <h3 style="margin-bottom: 0.5rem; color: #1e293b;">Error Loading Mappings</h3>
+                    <p style="color: #64748b;">Unable to load mappings for this item. Please try again.</p>
+                </div>
+            `;
+            this.showToast('Error loading item mappings', 'error');
+        }
+    },
+
+    // Load classification codes
+    async loadClassificationCodes() {
+        const tbody = document.querySelector('#codes-table tbody');
+        tbody.innerHTML = '<tr><td colspan="5" class="loading"><div class="spinner"></div>Loading...</td></tr>';
+
+        try {
+            let codes = await this.api('ClassificationCodes');
+            const filter = document.getElementById('standard-filter').value;
+
+            if (filter) {
+                codes = codes.filter(c => c.standardID == filter);
+            }
+
+            tbody.innerHTML = codes.slice(0, this.pageSize).map(code => {
+                const standard = this.standards.find(s => s.standardID === code.standardID);
+                return `
+                    <tr>
+                        <td>${code.classificationCodeID}</td>
+                        <td>${standard ? this.escapeHtml(standard.standardNumberDated) : code.standardID}</td>
+                        <td><code>${this.escapeHtml(code.code)}</code></td>
+                        <td>${this.escapeHtml(code.name)}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button class="btn btn-sm btn-secondary" onclick="app.viewCode(${code.classificationCodeID})">View</button>
+                                <button class="btn btn-sm btn-danger" onclick="app.deleteCode(${code.classificationCodeID})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (codes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;">No classification codes found</td></tr>';
+            }
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="5">Error loading codes</td></tr>';
+            this.showToast('Error loading classification codes', 'error');
+        }
+    },
+
+    // Load crosswalks
+    async loadCrosswalks() {
+        const tbody = document.querySelector('#crosswalks-table tbody');
+        tbody.innerHTML = '<tr><td colspan="6" class="loading"><div class="spinner"></div>Loading...</td></tr>';
+
+        try {
+            const crosswalks = await this.api('Crosswalks');
+
+            tbody.innerHTML = crosswalks.slice(0, this.pageSize).map(cw => {
+                const sourceStandard = this.standards.find(s => s.standardID === cw.sourceSystem);
+                const targetStandard = this.standards.find(s => s.standardID === cw.targetSystem);
+                return `
+                    <tr>
+                        <td>${cw.crosswalkID}</td>
+                        <td>${cw.itemID}</td>
+                        <td>${sourceStandard ? this.escapeHtml(sourceStandard.standardNumberDated) : cw.sourceSystem}</td>
+                        <td>${targetStandard ? this.escapeHtml(targetStandard.standardNumberDated) : cw.targetSystem}</td>
+                        <td>${cw.relationshipType || '-'}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button class="btn btn-sm btn-secondary" onclick="app.editCrosswalk(${cw.crosswalkID})">Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="app.deleteCrosswalk(${cw.crosswalkID})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="6">Error loading crosswalks</td></tr>';
+            this.showToast('Error loading crosswalks', 'error');
+        }
+    },
+
+    // Load standards table
+    async loadStandardsTable() {
+        const tbody = document.querySelector('#standards-table tbody');
+        tbody.innerHTML = '<tr><td colspan="6" class="loading"><div class="spinner"></div>Loading...</td></tr>';
+
+        try {
+            const standards = await this.api('Standards');
+
+            tbody.innerHTML = standards.map(s => `
+                <tr>
+                    <td>${s.standardID}</td>
+                    <td>${this.escapeHtml(s.standardNumberDated)}</td>
+                    <td>${this.escapeHtml(s.standardName)}</td>
+                    <td>${s.version || '-'}</td>
+                    <td>${s.publicationDate ? new Date(s.publicationDate).toLocaleDateString() : '-'}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn btn-sm btn-secondary" onclick="app.editStandard(${s.standardID})">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="app.deleteStandard(${s.standardID})">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            tbody.innerHTML = '<tr><td colspan="6">Error loading standards</td></tr>';
+            this.showToast('Error loading standards', 'error');
+        }
+    },
+
+    // Browser data storage
+    browserCodes: [],
+    browserAllCodes: [],
+    selectedCodeId: null,
+
+    // Setup browser
+    setupBrowser() {
+        this.populateStandardDropdowns();
+        document.getElementById('browser-search').value = '';
+        if (!document.getElementById('browser-standard').value) {
+            document.getElementById('browser-codes-list').innerHTML = `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="16 18 22 12 16 6"/>
+                        <polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                    <p>Select a standard to view its classification codes</p>
+                </div>
+            `;
+            document.getElementById('browser-mappings-list').innerHTML = `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"/>
+                        <line x1="12" y1="20" x2="12" y2="4"/>
+                        <line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    <p>Select a code to view its mappings</p>
+                </div>
+            `;
+        }
+    },
+
+    // Load codes for browser
+    async loadBrowserCodes() {
+        const standardId = document.getElementById('browser-standard').value;
+        const listContainer = document.getElementById('browser-codes-list');
+        const countBadge = document.getElementById('browser-count');
+
+        if (!standardId) {
+            this.browserCodes = [];
+            this.browserAllCodes = [];
+            countBadge.textContent = '0';
+            listContainer.innerHTML = `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="16 18 22 12 16 6"/>
+                        <polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                    <p>Select a standard to view its classification codes</p>
+                </div>
+            `;
+            this.clearMappings();
+            return;
+        }
+
+        listContainer.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+
+        try {
+            const allCodes = await this.api('ClassificationCodes');
+            this.browserAllCodes = allCodes.filter(c => c.standardID == standardId);
+            this.browserCodes = [...this.browserAllCodes];
+            this.selectedCodeId = null;
+            this.renderBrowserCodes();
+            this.clearMappings();
+        } catch (error) {
+            listContainer.innerHTML = '<div class="empty-state"><p>Error loading codes</p></div>';
+            this.showToast('Error loading classification codes', 'error');
+        }
+    },
+
+    // Filter browser codes
+    filterBrowserCodes() {
+        const searchTerm = document.getElementById('browser-search').value.toLowerCase();
+        
+        if (!searchTerm) {
+            this.browserCodes = [...this.browserAllCodes];
+        } else {
+            this.browserCodes = this.browserAllCodes.filter(code => 
+                code.code.toLowerCase().includes(searchTerm) ||
+                code.name.toLowerCase().includes(searchTerm) ||
+                (code.description && code.description.toLowerCase().includes(searchTerm))
+            );
+        }
+        
+        this.renderBrowserCodes();
+    },
+
+    // Render browser codes list
+    renderBrowserCodes() {
+        const listContainer = document.getElementById('browser-codes-list');
+        const countBadge = document.getElementById('browser-count');
+        
+        countBadge.textContent = this.browserCodes.length.toLocaleString();
+
+        if (this.browserCodes.length === 0) {
+            listContainer.innerHTML = `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <p>No codes found matching your search</p>
+                </div>
+            `;
+            return;
+        }
+
+        listContainer.innerHTML = this.browserCodes.map(code => `
+            <div class="code-item ${this.selectedCodeId === code.classificationCodeID ? 'selected' : ''}" 
+                 onclick="app.selectBrowserCode(${code.classificationCodeID})">
+                <span class="code-item-code">${this.escapeHtml(code.code)}</span>
+                <div class="code-item-info">
+                    <div class="code-item-name">${this.escapeHtml(code.name)}</div>
+                    ${code.description ? `<div class="code-item-desc">${this.escapeHtml(code.description)}</div>` : ''}
+                </div>
+            </div>
+        `).join('');
+    },
+
+    // Select a code in browser
+    async selectBrowserCode(codeId) {
+        this.selectedCodeId = codeId;
+        this.renderBrowserCodes();
+        await this.loadMappingsForCode(codeId);
+    },
+
+    // Load mappings for selected code
+    async loadMappingsForCode(codeId) {
+        const mappingsContainer = document.getElementById('browser-mappings-list');
+        mappingsContainer.innerHTML = '<div class="loading"><div class="spinner"></div>Loading mappings...</div>';
+
+        try {
+            // Get crosswalks where this code is the source or target
+            const crosswalks = await this.api('Crosswalks');
+            const relevantCrosswalks = crosswalks.filter(cw => cw.sourceID === codeId || cw.targetID === codeId);
+
+            if (relevantCrosswalks.length === 0) {
+                mappingsContainer.innerHTML = '<div class="no-mappings">No mappings found for this code</div>';
+                return;
+            }
+
+            // Get all classification codes to look up mapped codes
+            const allCodes = await this.api('ClassificationCodes');
+            const codesMap = new Map(allCodes.map(c => [c.classificationCodeID, c]));
+
+            const mappings = [];
+            for (const cw of relevantCrosswalks) {
+                const isSource = cw.sourceID === codeId;
+                const mappedCodeId = isSource ? cw.targetID : cw.sourceID;
+                const expectedStandardId = isSource ? cw.targetSystem : cw.sourceSystem;
+                
+                if (mappedCodeId) {
+                    const mappedCode = codesMap.get(mappedCodeId);
+                    
+                    // Validate: the mapped code's standard should match the crosswalk's expected standard
+                    if (mappedCode && mappedCode.standardID === expectedStandardId) {
+                        const standard = this.standards.find(s => s.standardID === mappedCode.standardID);
+                        mappings.push({
+                            code: mappedCode,
+                            standard: standard,
+                            relationship: cw.relationshipType,
+                            direction: isSource ? 'target' : 'source',
+                            crosswalkId: cw.crosswalkID
+                        });
+                    } else if (mappedCode) {
+                        // Log data integrity issue
+                        console.warn(`Data integrity issue: Crosswalk ${cw.crosswalkID} points to code ${mappedCodeId} ` +
+                            `with standardID ${mappedCode.standardID}, but expected standardID ${expectedStandardId}`);
+                    }
+                }
+            }
+
+            if (mappings.length === 0) {
+                mappingsContainer.innerHTML = '<div class="no-mappings">No valid mappings found for this code</div>';
+                return;
+            }
+
+            // Group mappings by standard for better display
+            const groupedByStandard = mappings.reduce((acc, m) => {
+                const stdName = m.standard?.standardNumberDated || 'Unknown';
+                if (!acc[stdName]) acc[stdName] = [];
+                acc[stdName].push(m);
+                return acc;
+            }, {});
+
+            mappingsContainer.innerHTML = mappings.map(m => `
+                <div class="mapping-card">
+                    <div class="mapping-header">
+                        <span class="mapping-standard">${m.standard ? this.escapeHtml(m.standard.standardNumberDated) : 'Unknown Standard'}</span>
+                        ${m.relationship ? `<span class="mapping-relationship">${this.escapeHtml(m.relationship)}</span>` : ''}
+                        <span class="mapping-direction" title="${m.direction === 'target' ? 'This code maps TO this' : 'This code maps FROM this'}">${m.direction === 'target' ? '?' : '?'}</span>
+                    </div>
+                    <div class="mapping-code">${this.escapeHtml(m.code.code)}</div>
+                    <div class="mapping-name">${this.escapeHtml(m.code.name)}</div>
+                </div>
+            `).join('');
+
+        } catch (error) {
+            console.error('Error loading mappings:', error);
+            mappingsContainer.innerHTML = '<div class="no-mappings">Error loading mappings</div>';
+        }
+    },
+
+    // Clear mappings panel
+    clearMappings() {
+        document.getElementById('browser-mappings-list').innerHTML = `
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10"/>
+                    <line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+                <p>Select a code to view its mappings</p>
+            </div>
+        `;
+    },
+
+    // ========== TRANSLATOR ==========
+    translatorCodes: [],
+    translatorSelectedCode: null,
+    lastTranslations: [],
+
+    // Setup translator
+    setupTranslator() {
+        this.populateStandardDropdowns();
+        document.getElementById('translator-source-code').value = '';
+        document.getElementById('translator-suggestions').classList.add('hidden');
+        document.getElementById('translator-source-display').classList.add('hidden');
+        document.getElementById('translator-results').classList.add('hidden');
+        document.getElementById('translator-no-results').classList.add('hidden');
+        document.getElementById('batch-results').classList.add('hidden');
+        document.getElementById('batch-codes').value = '';
+    },
+
+    // Load codes for translator when standard is selected
+    async loadTranslatorCodes() {
+        const standardId = document.getElementById('translator-source-standard').value;
+        document.getElementById('translator-source-code').value = '';
+        document.getElementById('translator-suggestions').classList.add('hidden');
+        this.translatorSelectedCode = null;
+        
+        if (!standardId) {
+            this.translatorCodes = [];
+            return;
+        }
+
+        try {
+            const allCodes = await this.api('ClassificationCodes');
+            this.translatorCodes = allCodes.filter(c => c.standardID == standardId);
+        } catch (error) {
+            console.error('Error loading codes:', error);
+            this.translatorCodes = [];
+        }
+    },
+
+    // Search/filter codes as user types
+    searchTranslatorCodes() {
+        const input = document.getElementById('translator-source-code');
+        const suggestions = document.getElementById('translator-suggestions');
+        const searchTerm = input.value.toLowerCase().trim();
+
+        if (!searchTerm || this.translatorCodes.length === 0) {
+            suggestions.classList.add('hidden');
+            return;
+        }
+
+        const matches = this.translatorCodes.filter(code =>
+            code.code.toLowerCase().includes(searchTerm) ||
+            code.name.toLowerCase().includes(searchTerm)
+        ).slice(0, 10);
+
+        if (matches.length === 0) {
+            suggestions.classList.add('hidden');
+            return;
+        }
+
+        suggestions.innerHTML = matches.map(code => `
+            <div class="suggestion-item" onclick="app.selectTranslatorCode(${code.classificationCodeID})">
+                <span class="suggestion-code">${this.escapeHtml(code.code)}</span>
+                <span class="suggestion-name">${this.escapeHtml(code.name)}</span>
+            </div>
+        `).join('');
+        suggestions.classList.remove('hidden');
+    },
+
+    // Select a code from suggestions
+    selectTranslatorCode(codeId) {
+        const code = this.translatorCodes.find(c => c.classificationCodeID === codeId);
+        if (code) {
+            this.translatorSelectedCode = code;
+            document.getElementById('translator-source-code').value = code.code;
+            document.getElementById('translator-suggestions').classList.add('hidden');
+        }
+    },
+
+    // Translate the selected code
+    async translateCode() {
+        const standardId = document.getElementById('translator-source-standard').value;
+        const codeValue = document.getElementById('translator-source-code').value.trim();
+
+        if (!standardId) {
+            this.showToast('Please select a source standard', 'error');
+            return;
+        }
+
+        if (!codeValue) {
+            this.showToast('Please enter or select a code', 'error');
+            return;
+        }
+
+        // Find the code if not already selected
+        if (!this.translatorSelectedCode || this.translatorSelectedCode.code !== codeValue) {
+            this.translatorSelectedCode = this.translatorCodes.find(c => 
+                c.code.toLowerCase() === codeValue.toLowerCase()
+            );
+        }
+
+        if (!this.translatorSelectedCode) {
+            this.showToast('Code not found in selected standard', 'error');
+            return;
+        }
+
+        // Show source display
+        const standard = this.standards.find(s => s.standardID == standardId);
+        document.getElementById('translator-source-standard-name').textContent = standard?.standardNumberDated || 'Unknown';
+        document.getElementById('translator-source-code-value').textContent = this.translatorSelectedCode.code;
+        document.getElementById('translator-source-name').textContent = this.translatorSelectedCode.name;
+        document.getElementById('translator-source-description').textContent = this.translatorSelectedCode.description || '';
+        document.getElementById('translator-source-display').classList.remove('hidden');
+
+        // Get all translations
+        await this.loadTranslations(this.translatorSelectedCode.classificationCodeID);
+    },
+
+    // Load all translations for a code
+    async loadTranslations(codeId) {
+        const resultsContainer = document.getElementById('translator-results');
+        const noResults = document.getElementById('translator-no-results');
+        const grid = document.getElementById('translator-results-grid');
+
+        try {
+            const crosswalks = await this.api('Crosswalks');
+            const allCodes = await this.api('ClassificationCodes');
+            const codesMap = new Map(allCodes.map(c => [c.classificationCodeID, c]));
+
+            const relevantCrosswalks = crosswalks.filter(cw => 
+                cw.sourceID === codeId || cw.targetID === codeId
+            );
+
+            const translations = [];
+            for (const cw of relevantCrosswalks) {
+                const isSource = cw.sourceID === codeId;
+                const mappedCodeId = isSource ? cw.targetID : cw.sourceID;
+                const expectedStandardId = isSource ? cw.targetSystem : cw.sourceSystem;
+                
+                if (mappedCodeId) {
+                    const mappedCode = codesMap.get(mappedCodeId);
+                    
+                    // Validate: the mapped code's standard should match the crosswalk's expected standard
+                    if (mappedCode && mappedCode.standardID === expectedStandardId) {
+                        const standard = this.standards.find(s => s.standardID === mappedCode.standardID);
+                        translations.push({
+                            code: mappedCode,
+                            standard: standard,
+                            relationship: cw.relationshipType,
+                            direction: isSource ? 'to' : 'from'
+                        });
+                    } else if (mappedCode) {
+                        // Log data integrity issue for debugging
+                        console.warn(`Data integrity issue: Crosswalk ${cw.crosswalkID} points to code ${mappedCodeId} ` +
+                            `with standardID ${mappedCode.standardID}, but expected standardID ${expectedStandardId}`);
+                    }
+                }
+            }
+
+            this.lastTranslations = translations;
+
+            if (translations.length === 0) {
+                resultsContainer.classList.add('hidden');
+                noResults.classList.remove('hidden');
+                return;
+            }
+
+            noResults.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+
+            grid.innerHTML = translations.map(t => `
+                <div class="translation-card">
+                    <div class="translation-standard">
+                        <span>${t.standard ? this.escapeHtml(t.standard.standardNumberDated) : 'Unknown'}</span>
+                        <button class="translation-copy-btn" onclick="app.copyToClipboard('${this.escapeHtml(t.code.code)}')" title="Copy code">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="translation-code">${this.escapeHtml(t.code.code)}</div>
+                    <div class="translation-name">${this.escapeHtml(t.code.name)}</div>
+                    ${t.relationship ? `<span class="translation-relationship">${this.escapeHtml(t.relationship)}</span>` : ''}
+                </div>
+            `).join('');
+
+        } catch (error) {
+            console.error('Error loading translations:', error);
+            this.showToast('Error loading translations', 'error');
+        }
+    },
+
+    // Copy text to clipboard
+    copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            this.showToast('Copied to clipboard!', 'success');
+        }).catch(() => {
+            this.showToast('Failed to copy', 'error');
+        });
+    },
+
+    // Copy all translations
+    copyAllTranslations() {
+        if (this.lastTranslations.length === 0) return;
+
+        const sourceCode = this.translatorSelectedCode;
+        const lines = [`Source: ${sourceCode.code} - ${sourceCode.name}`, ''];
+        
+        for (const t of this.lastTranslations) {
+            const standardName = t.standard?.standardNumberDated || 'Unknown';
+            lines.push(`${standardName}: ${t.code.code} - ${t.code.name}`);
+        }
+
+        navigator.clipboard.writeText(lines.join('\n')).then(() => {
+            this.showToast('All translations copied!', 'success');
+        }).catch(() => {
+            this.showToast('Failed to copy', 'error');
+        });
+    },
+
+    // Export translations to CSV
+    exportTranslations() {
+        if (this.lastTranslations.length === 0) return;
+
+        const sourceCode = this.translatorSelectedCode;
+        const sourceStandard = this.standards.find(s => s.standardID === sourceCode.standardID);
+
+        const csvRows = [
+            ['Source Standard', 'Source Code', 'Source Name', 'Target Standard', 'Target Code', 'Target Name', 'Relationship']
+        ];
+
+        for (const t of this.lastTranslations) {
+            csvRows.push([
+                sourceStandard?.standardNumberDated || '',
+                sourceCode.code,
+                sourceCode.name,
+                t.standard?.standardNumberDated || '',
+                t.code.code,
+                t.code.name,
+                t.relationship || ''
+            ]);
+        }
+
+        const csvContent = csvRows.map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `translation_${sourceCode.code}_${new Date().toISOString().split('T')[0]}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+
+        this.showToast('CSV exported!', 'success');
+    },
+
+    // Batch translate multiple codes
+    async batchTranslate() {
+        const standardId = document.getElementById('translator-source-standard').value;
+        const batchInput = document.getElementById('batch-codes').value.trim();
+        const resultsContainer = document.getElementById('batch-results');
+
+        if (!standardId) {
+            this.showToast('Please select a source standard first', 'error');
+            return;
+        }
+
+        if (!batchInput) {
+            this.showToast('Please enter codes to translate', 'error');
+            return;
+        }
+
+        const codes = batchInput.split('\n').map(c => c.trim()).filter(c => c);
+        
+        if (codes.length === 0) {
+            this.showToast('No valid codes found', 'error');
+            return;
+        }
+
+        resultsContainer.innerHTML = '<div class="loading"><div class="spinner"></div>Translating...</div>';
+        resultsContainer.classList.remove('hidden');
+
+        try {
+            const allCodes = await this.api('ClassificationCodes');
+            const crosswalks = await this.api('Crosswalks');
+            const codesMap = new Map(allCodes.map(c => [c.classificationCodeID, c]));
+
+            const sourceCodes = allCodes.filter(c => c.standardID == standardId);
+            const results = [];
+
+            for (const codeValue of codes) {
+                const sourceCode = sourceCodes.find(c => c.code.toLowerCase() === codeValue.toLowerCase());
+                
+                if (!sourceCode) {
+                    results.push({ source: codeValue, translations: [], notFound: true });
+                    continue;
+                }
+
+                const relevantCrosswalks = crosswalks.filter(cw => 
+                    cw.sourceID === sourceCode.classificationCodeID || cw.targetID === sourceCode.classificationCodeID
+                );
+
+                const translations = [];
+                for (const cw of relevantCrosswalks) {
+                    const isSource = cw.sourceID === sourceCode.classificationCodeID;
+                    const mappedCodeId = isSource ? cw.targetID : cw.sourceID;
+                    const expectedStandardId = isSource ? cw.targetSystem : cw.sourceSystem;
+                    
+                    if (mappedCodeId) {
+                        const mappedCode = codesMap.get(mappedCodeId);
+                        // Validate: the mapped code's standard should match the crosswalk's expected standard
+                        if (mappedCode && mappedCode.standardID === expectedStandardId) {
+                            const standard = this.standards.find(s => s.standardID === mappedCode.standardID);
+                            translations.push({
+                                code: mappedCode.code,
+                                standard: standard?.standardNumberDated || 'Unknown'
+                            });
+                        }
+                    }
+                }
+
+                results.push({ source: codeValue, sourceName: sourceCode.name, translations });
+            }
+
+            resultsContainer.innerHTML = results.map(r => `
+                <div class="batch-result-item">
+                    <div class="batch-source">${this.escapeHtml(r.source)}</div>
+                    <div class="batch-targets">
+                        ${r.notFound ? '<span class="batch-no-mapping">Code not found</span>' :
+                          r.translations.length === 0 ? '<span class="batch-no-mapping">No mappings</span>' :
+                          r.translations.map(t => `
+                            <span class="batch-target-tag">
+                                <span class="tag-standard">${this.escapeHtml(t.standard)}:</span>
+                                <span class="tag-code">${this.escapeHtml(t.code)}</span>
+                            </span>
+                          `).join('')
+                        }
+                    </div>
+                </div>
+            `).join('');
+
+        } catch (error) {
+            console.error('Error in batch translation:', error);
+            resultsContainer.innerHTML = '<div class="no-mappings">Error during batch translation</div>';
+        }
+    },
+
+    // Setup mapper
+    setupMapper() {
+        document.getElementById('mapper-result').classList.add('hidden');
+    },
+
+    // Map code
+    async mapCode() {
+        const sourceStandard = document.getElementById('source-standard').value;
+        const sourceCode = document.getElementById('source-code').value;
+        const targetStandard = document.getElementById('target-standard').value;
+
+        if (!sourceStandard || !sourceCode || !targetStandard) {
+            this.showToast('Please fill in all fields', 'error');
+            return;
+        }
+
+        try {
+            const result = await this.api(`ClassificationCodes/MapToStandard?sourceStandardID=${sourceStandard}&sourceCode=${encodeURIComponent(sourceCode)}&targetStandardID=${targetStandard}`);
+
+            document.getElementById('result-code').textContent = result.code;
+            document.getElementById('result-name').textContent = result.name;
+            document.getElementById('result-description').textContent = result.description || 'No description available';
+            document.getElementById('mapper-result').classList.remove('hidden');
+
+            this.showToast('Mapping successful!', 'success');
+        } catch (error) {
+            this.showToast('No mapping found for this code combination', 'error');
+            document.getElementById('mapper-result').classList.add('hidden');
+        }
+    },
+
+    // Show modal
+    showModal(type, data = null) {
+        const modal = document.getElementById('modal-overlay');
+        const title = document.getElementById('modal-title');
+        const body = document.getElementById('modal-body');
+
+        let formHtml = '';
+
+        switch (type) {
+            case 'item':
+                title.textContent = data ? 'Edit Item' : 'Add Item';
+                formHtml = `
+                    <form id="modal-form" onsubmit="app.saveItem(event, ${data?.itemID || 'null'})">
+                        <div class="form-group">
+                            <label for="item-name">Item Name</label>
+                            <input type="text" id="item-name" value="${data?.itemName || ''}" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Save</button>
+                    </form>
+                `;
+                break;
+
+            case 'code':
+                title.textContent = data ? 'Edit Classification Code' : 'Add Classification Code';
+                formHtml = `
+                    <form id="modal-form" onsubmit="app.saveCode(event, ${data?.classificationCodeID || 'null'})">
+                        <div class="form-group">
+                            <label for="code-standard">Standard</label>
+                            <select id="code-standard" required>
+                                <option value="">Select Standard</option>
+                                ${this.standards.map(s => `
+                                    <option value="${s.standardID}" ${data?.standardID === s.standardID ? 'selected' : ''}>
+                                        ${this.escapeHtml(s.standardNumberDated)}
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="code-code">Code</label>
+                            <input type="text" id="code-code" value="${data?.code || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="code-name">Name</label>
+                            <input type="text" id="code-name" value="${data?.name || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="code-description">Description</label>
+                            <textarea id="code-description" rows="3">${data?.description || ''}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Save</button>
+                    </form>
+                `;
+                break;
+
+            case 'standard':
+                title.textContent = data ? 'Edit Standard' : 'Add Standard';
+                formHtml = `
+                    <form id="modal-form" onsubmit="app.saveStandard(event, ${data?.standardID || 'null'})">
+                        <div class="form-group">
+                            <label for="standard-number-undated">Standard Number (Undated)</label>
+                            <input type="text" id="standard-number-undated" value="${data?.standardNumberUndated || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="standard-number-dated">Standard Number (Dated)</label>
+                            <input type="text" id="standard-number-dated" value="${data?.standardNumberDated || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="standard-name">Name</label>
+                            <input type="text" id="standard-name" value="${data?.standardName || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="standard-version">Version</label>
+                            <input type="number" id="standard-version" value="${data?.version || ''}">
+                        </div>
+                        <div class="form-group">
+                            <label for="standard-notes">Notes</label>
+                            <textarea id="standard-notes" rows="3">${data?.notes || ''}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Save</button>
+                    </form>
+                `;
+                break;
+
+            case 'crosswalk':
+                title.textContent = data ? 'Edit Crosswalk' : 'Add Crosswalk';
+                formHtml = `
+                    <form id="modal-form" onsubmit="app.saveCrosswalk(event, ${data?.crosswalkID || 'null'})">
+                        <div class="form-group">
+                            <label for="crosswalk-item">Item ID</label>
+                            <input type="number" id="crosswalk-item" value="${data?.itemID || ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="crosswalk-source-system">Source System</label>
+                            <select id="crosswalk-source-system" required>
+                                <option value="">Select Standard</option>
+                                ${this.standards.map(s => `
+                                    <option value="${s.standardID}" ${data?.sourceSystem === s.standardID ? 'selected' : ''}>
+                                        ${this.escapeHtml(s.standardNumberDated)}
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="crosswalk-source-id">Source ID</label>
+                            <input type="number" id="crosswalk-source-id" value="${data?.sourceID || ''}">
+                        </div>
+                        <div class="form-group">
+                            <label for="crosswalk-target-system">Target System</label>
+                            <select id="crosswalk-target-system" required>
+                                <option value="">Select Standard</option>
+                                ${this.standards.map(s => `
+                                    <option value="${s.standardID}" ${data?.targetSystem === s.standardID ? 'selected' : ''}>
+                                        ${this.escapeHtml(s.standardNumberDated)}
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="crosswalk-target-id">Target ID</label>
+                            <input type="number" id="crosswalk-target-id" value="${data?.targetID || ''}">
+                        </div>
+                        <div class="form-group">
+                            <label for="crosswalk-relationship">Relationship Type</label>
+                            <input type="text" id="crosswalk-relationship" value="${data?.relationshipType || ''}">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Save</button>
+                    </form>
+                `;
+                break;
+
+            case 'view-code':
+                title.textContent = 'Classification Code Details';
+                formHtml = `
+                    <div class="result-card">
+                        <div class="result-field">
+                            <span class="result-label">ID:</span>
+                            <span class="result-value">${data.classificationCodeID}</span>
+                        </div>
+                        <div class="result-field">
+                            <span class="result-label">Standard:</span>
+                            <span class="result-value">${this.standards.find(s => s.standardID === data.standardID)?.standardNumberDated || data.standardID}</span>
+                        </div>
+                        <div class="result-field">
+                            <span class="result-label">Code:</span>
+                            <span class="result-value"><code>${this.escapeHtml(data.code)}</code></span>
+                        </div>
+                        <div class="result-field">
+                            <span class="result-label">Name:</span>
+                            <span class="result-value">${this.escapeHtml(data.name)}</span>
+                        </div>
+                        ${data.description ? `
+                        <div class="result-field">
+                            <span class="result-label">Description:</span>
+                            <span class="result-value">${this.escapeHtml(data.description)}</span>
+                        </div>
+                        ` : ''}
+                        ${data.purposeOfObject ? `
+                        <div class="result-field">
+                            <span class="result-label">Purpose:</span>
+                            <span class="result-value">${this.escapeHtml(data.purposeOfObject)}</span>
+                        </div>
+                        ` : ''}
+                        ${data.examples ? `
+                        <div class="result-field">
+                            <span class="result-label">Examples:</span>
+                            <span class="result-value">${this.escapeHtml(data.examples)}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <button class="btn btn-secondary btn-full" style="margin-top:1rem" onclick="app.closeModal()">Close</button>
+                `;
+                break;
+        }
+
+        body.innerHTML = formHtml;
+        modal.classList.remove('hidden');
+    },
+
+    // Close modal
+    closeModal() {
+        document.getElementById('modal-overlay').classList.add('hidden');
+    },
+
+    // Save item
+    async saveItem(event, id) {
+        event.preventDefault();
+        const name = document.getElementById('item-name').value;
+
+        try {
+            if (id) {
+                await this.api(`Items/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ itemID: id, itemName: name })
+                });
+            } else {
+                await this.api('Items', {
+                    method: 'POST',
+                    body: JSON.stringify({ itemName: name })
+                });
+            }
+
+            this.closeModal();
+            this.loadItems();
+            this.showToast(id ? 'Item updated' : 'Item created', 'success');
+        } catch (error) {
+            this.showToast('Error saving item', 'error');
+        }
+    },
+
+    // Edit item
+    async editItem(id) {
+        try {
+            const item = await this.api(`Items/${id}`);
+            this.showModal('item', item);
+        } catch (error) {
+            this.showToast('Error loading item', 'error');
+        }
+    },
+
+    // Delete item
+    async deleteItem(id) {
+        if (!confirm('Are you sure you want to delete this item?')) return;
+
+        try {
+            await this.api(`Items/${id}`, { method: 'DELETE' });
+            this.loadItems();
+            this.showToast('Item deleted', 'success');
+        } catch (error) {
+            this.showToast('Error deleting item', 'error');
+        }
+    },
+
+    // View code
+    async viewCode(id) {
+        try {
+            const code = await this.api(`ClassificationCodes/${id}`);
+            this.showModal('view-code', code);
+        } catch (error) {
+            this.showToast('Error loading code', 'error');
+        }
+    },
+
+    // Save code
+    async saveCode(event, id) {
+        event.preventDefault();
+        const data = {
+            standardID: parseInt(document.getElementById('code-standard').value),
+            code: document.getElementById('code-code').value,
+            name: document.getElementById('code-name').value,
+            description: document.getElementById('code-description').value || null
+        };
+
+        try {
+            if (id) {
+                await this.api(`ClassificationCodes/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ classificationCodeID: id, ...data })
+                });
+            } else {
+                await this.api('ClassificationCodes', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+            }
+
+            this.closeModal();
+            this.loadClassificationCodes();
+            this.showToast(id ? 'Code updated' : 'Code created', 'success');
+        } catch (error) {
+            this.showToast('Error saving code', 'error');
+        }
+    },
+
+    // Delete code
+    async deleteCode(id) {
+        if (!confirm('Are you sure you want to delete this classification code?')) return;
+
+        try {
+            await this.api(`ClassificationCodes/${id}`, { method: 'DELETE' });
+            this.loadClassificationCodes();
+            this.showToast('Code deleted', 'success');
+        } catch (error) {
+            this.showToast('Error deleting code', 'error');
+        }
+    },
+
+    // Save standard
+    async saveStandard(event, id) {
+        event.preventDefault();
+        const data = {
+            standardNumberUndated: document.getElementById('standard-number-undated').value,
+            standardNumberDated: document.getElementById('standard-number-dated').value,
+            standardName: document.getElementById('standard-name').value,
+            version: document.getElementById('standard-version').value ? parseInt(document.getElementById('standard-version').value) : null,
+            notes: document.getElementById('standard-notes').value || null
+        };
+
+        try {
+            if (id) {
+                await this.api(`Standards/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ standardID: id, ...data })
+                });
+            } else {
+                await this.api('Standards', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+            }
+
+            this.closeModal();
+            await this.loadStandards();
+            this.loadStandardsTable();
+            this.showToast(id ? 'Standard updated' : 'Standard created', 'success');
+        } catch (error) {
+            this.showToast('Error saving standard', 'error');
+        }
+    },
+
+    // Edit standard
+    async editStandard(id) {
+        try {
+            const standard = await this.api(`Standards/${id}`);
+            this.showModal('standard', standard);
+        } catch (error) {
+            this.showToast('Error loading standard', 'error');
+        }
+    },
+
+    // Delete standard
+    async deleteStandard(id) {
+        if (!confirm('Are you sure you want to delete this standard?')) return;
+
+        try {
+            await this.api(`Standards/${id}`, { method: 'DELETE' });
+            await this.loadStandards();
+            this.loadStandardsTable();
+            this.showToast('Standard deleted', 'success');
+        } catch (error) {
+            this.showToast('Error deleting standard', 'error');
+        }
+    },
+
+    // Save crosswalk
+    async saveCrosswalk(event, id) {
+        event.preventDefault();
+        const data = {
+            itemID: parseInt(document.getElementById('crosswalk-item').value),
+            sourceSystem: parseInt(document.getElementById('crosswalk-source-system').value),
+            sourceID: document.getElementById('crosswalk-source-id').value ? parseInt(document.getElementById('crosswalk-source-id').value) : null,
+            targetSystem: parseInt(document.getElementById('crosswalk-target-system').value),
+            targetID: document.getElementById('crosswalk-target-id').value ? parseInt(document.getElementById('crosswalk-target-id').value) : null,
+            relationshipType: document.getElementById('crosswalk-relationship').value || null
+        };
+
+        try {
+            if (id) {
+                await this.api(`Crosswalks/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ crosswalkID: id, ...data })
+                });
+            } else {
+                await this.api('Crosswalks', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+            }
+
+            this.closeModal();
+            this.loadCrosswalks();
+            this.showToast(id ? 'Crosswalk updated' : 'Crosswalk created', 'success');
+        } catch (error) {
+            this.showToast('Error saving crosswalk', 'error');
+        }
+    },
+
+    // Edit crosswalk
+    async editCrosswalk(id) {
+        try {
+            const crosswalk = await this.api(`Crosswalks/${id}`);
+            this.showModal('crosswalk', crosswalk);
+        } catch (error) {
+            this.showToast('Error loading crosswalk', 'error');
+        }
+    },
+
+    // Delete crosswalk
+    async deleteCrosswalk(id) {
+        if (!confirm('Are you sure you want to delete this crosswalk?')) return;
+
+        try {
+            await this.api(`Crosswalks/${id}`, { method: 'DELETE' });
+            this.loadCrosswalks();
+            this.showToast('Crosswalk deleted', 'success');
+        } catch (error) {
+            this.showToast('Error deleting crosswalk', 'error');
+        }
+    },
+
+    // Handle search
+    handleSearch(query) {
+        // Implement search based on current section
+        console.log('Search:', query);
+    },
+
+    // Show toast notification
+    showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    },
+
+    // Escape HTML
+    escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    },
+
+    // Add pagination (simplified)
+    addPagination(type, total) {
+        // Basic pagination info
+        console.log(`Showing ${this.pageSize} of ${total} ${type}`);
+    },
+
+    // ========== ADMIN / DATA VALIDATION ==========
+    
+    // Validate crosswalks
+    async validateCrosswalks() {
+        try {
+            const report = await this.api('Admin/validate/crosswalks');
+            console.log('Crosswalk Validation Report:', report);
+            
+            const percentage = report.totalCount > 0 
+                ? ((report.validCount / report.totalCount) * 100).toFixed(2) 
+                : 0;
+            
+            console.log(`\n=== CROSSWALK VALIDATION ===`);
+            console.log(`Total: ${report.totalCount}`);
+            console.log(`Valid: ${report.validCount} (${percentage}%)`);
+            console.log(`Invalid: ${report.invalidCount}`);
+            
+            if (report.invalidCrosswalks.length > 0) {
+                console.log(`\nShowing first 10 invalid crosswalks:`);
+                console.table(report.invalidCrosswalks.slice(0, 10));
+            }
+            
+            this.showToast(`Found ${report.invalidCount} invalid crosswalks`, 
+                report.invalidCount > 0 ? 'warning' : 'success');
+            
+            return report;
+        } catch (error) {
+            console.error('Error validating crosswalks:', error);
+            this.showToast('Error validating data', 'error');
+        }
+    },
+    
+    // Cleanup invalid crosswalks
+    async cleanupCrosswalks(dryRun = true) {
+        try {
+            const result = await this.api(`Admin/cleanup/crosswalks?dryRun=${dryRun}`, {
+                method: 'POST'
+            });
+            
+            console.log('Cleanup Result:', result);
+            
+            if (dryRun) {
+                this.showToast(
+                    `Found ${result.invalidCrosswalksFound} invalid crosswalks. ` +
+                    `Call app.cleanupCrosswalks(false) to delete them.`, 
+                    'warning'
+                );
+            } else {
+                this.showToast(
+                    `Successfully deleted ${result.invalidCrosswalksFound} invalid crosswalks`, 
+                    'success'
+                );
+                // Reload data
+                this.loadDashboard();
+            }
+            
+            return result;
+        } catch (error) {
+            console.error('Error cleaning up crosswalks:', error);
+            this.showToast('Error during cleanup', 'error');
+        }
+    },
+    
+    // Get data quality summary
+    async checkDataQuality() {
+        try {
+            const quality = await this.api('Admin/data-quality');
+            console.log('=== DATA QUALITY SUMMARY ===');
+            console.log('Crosswalks:', quality.crosswalks);
+            console.log('Codes:', quality.codes);
+            
+            this.showToast(
+                `Data Quality: ${quality.crosswalks.validPercentage}% valid crosswalks, ` +
+                `${quality.codes.validPercentage}% valid codes`,
+                quality.crosswalks.validPercentage < 90 ? 'warning' : 'success'
+            );
+            
+            return quality;
+        } catch (error) {
+            console.error('Error checking data quality:', error);
+            this.showToast('Error checking data quality', 'error');
+        }
+    },
+
+    // ========== AUTO-MATCHING / CODE MAPPER ==========
+    
+    // Find matches between two standards
+    async findMatches(sourceStandardId, targetStandardId, minConfidence = 0.7) {
+        try {
+            const report = await this.api(
+                `Matching/find-matches/${sourceStandardId}/${targetStandardId}?minConfidence=${minConfidence}`
+            );
+            
+            console.log('=== MATCHING REPORT ===');
+            console.log(`Found ${report.totalMatches} potential matches in ${report.durationSeconds.toFixed(2)}s`);
+            console.log(`Confidence threshold: ${minConfidence * 100}%`);
+            
+            if (report.potentialMatches.length > 0) {
+                console.log('\nTop 10 matches:');
+                console.table(report.potentialMatches.slice(0, 10).map(m => ({
+                    SourceCode: m.sourceCode.code,
+                    SourceName: m.sourceCode.name,
+                    TargetCode: m.targetCode.code,
+                    TargetName: m.targetCode.name,
+                    Confidence: (m.confidenceScore * 100).toFixed(1) + '%',
+                    Type: m.matchType
+                })));
+            }
+            
+            this.showToast(`Found ${report.totalMatches} potential matches`, 'success');
+            
+            return report;
+        } catch (error) {
+            console.error('Error finding matches:', error);
+            this.showToast('Error finding matches', 'error');
+        }
+    },
+    
+    // Find matches for a specific standard against all others
+    async findMatchesForStandard(sourceStandardId, minConfidence = 0.7) {
+        try {
+            const report = await this.api(
+                `Matching/find-matches/${sourceStandardId}?minConfidence=${minConfidence}`
+            );
+            
+            console.log('=== MATCHING REPORT ===');
+            console.log(`Found ${report.totalMatches} potential matches in ${report.durationSeconds.toFixed(2)}s`);
+            
+            // Group by target standard
+            const byStandard = {};
+            for (const match of report.potentialMatches) {
+                const stdId = match.targetCode.standardID;
+                if (!byStandard[stdId]) {
+                    byStandard[stdId] = [];
+                }
+                byStandard[stdId].push(match);
+            }
+            
+            console.log('\nMatches by target standard:');
+            for (const [stdId, matches] of Object.entries(byStandard)) {
+                console.log(`  Standard ${stdId}: ${matches.length} matches`);
+            }
+            
+            this.showToast(`Found ${report.totalMatches} potential matches`, 'success');
+            
+            return report;
+        } catch (error) {
+            console.error('Error finding matches:', error);
+            this.showToast('Error finding matches', 'error');
+        }
+    },
+    
+    // Auto-match and create crosswalks automatically
+    async autoMap(sourceStandardId = null, targetStandardId = null, options = {}) {
+        const defaultOptions = {
+            minConfidence: 0.7,
+            autoCreateThreshold: 0.9,
+            maxResults: 1000,
+            useExactMatch: true,
+            useNameMatch: true,
+            useFuzzyMatch: true,
+            useDescriptionMatch: true,
+            usePartialMatch: true,
+            useKeywordMatch: true
+        };
+        
+        const mergedOptions = { ...defaultOptions, ...options };
+        
+        try {
+            const request = {
+                options: {
+                    sourceStandardId: sourceStandardId,
+                    targetStandardId: targetStandardId,
+                    minimumConfidence: mergedOptions.minConfidence,
+                    maxResults: mergedOptions.maxResults,
+                    useExactMatch: mergedOptions.useExactMatch,
+                    useNameMatch: mergedOptions.useNameMatch,
+                    useFuzzyMatch: mergedOptions.useFuzzyMatch,
+                    useDescriptionMatch: mergedOptions.useDescriptionMatch,
+                    usePartialMatch: mergedOptions.usePartialMatch,
+                    useKeywordMatch: mergedOptions.useKeywordMatch
+                },
+                autoCreateThreshold: mergedOptions.autoCreateThreshold,
+                defaultItemId: 1
+            };
+            
+            console.log('Starting auto-mapping...');
+            const result = await this.api('Matching/auto-map', {
+                method: 'POST',
+                body: JSON.stringify(request)
+            });
+            
+            console.log('=== AUTO-MAPPING RESULTS ===');
+            console.log(`Total matches found: ${result.totalMatchesFound}`);
+            console.log(`Matches above ${mergedOptions.autoCreateThreshold * 100}% confidence: ${result.matchesAboveThreshold}`);
+            console.log(`Crosswalks created: ${result.crosswalksCreated}`);
+            console.log(`Duration: ${result.duration.toFixed(2)}s`);
+            
+            if (result.report.matches.length > 0) {
+                console.log('\nSample of created mappings:');
+                console.table(result.report.matches.map(m => ({
+                    Source: `${m.sourceCode} (${m.sourceName})`,
+                    Target: `${m.targetCode} (${m.targetName})`,
+                    Confidence: (m.confidence * 100).toFixed(1) + '%',
+                    Type: m.matchType
+                })));
+            }
+            
+            this.showToast(
+                `Auto-mapping complete! Created ${result.crosswalksCreated} crosswalks from ${result.totalMatchesFound} matches`,
+                'success'
+            );
+            
+            // Reload dashboard to show updated counts
+            this.loadDashboard();
+            
+            return result;
+        } catch (error) {
+            console.error('Error during auto-mapping:', error);
+            this.showToast('Error during auto-mapping', 'error');
+        }
+    },
+    
+    // Create crosswalks from a matching report
+    async createCrosswalksFromMatches(matches, defaultItemId = 1) {
+        try {
+            const result = await this.api('Matching/create-crosswalks', {
+                method: 'POST',
+                body: JSON.stringify({
+                    matches: matches,
+                    defaultItemId: defaultItemId
+                })
+            });
+            
+            console.log(`Created ${result.created} crosswalks`);
+            this.showToast(result.message, 'success');
+            this.loadDashboard();
+            
+            return result;
+        } catch (error) {
+            console.error('Error creating crosswalks:', error);
+            this.showToast('Error creating crosswalks', 'error');
+        }
+    },
+
+    // ========== IMPORT/EXPORT ==========
+    
+    // Export classification codes to CSV
+    async exportCodes(standardId = null) {
+        try {
+            const url = standardId 
+                ? `/api/ImportExport/codes/export?standardId=${standardId}`
+                : '/api/ImportExport/codes/export';
+            
+            const response = await fetch(url, {
+                headers: { 'Authorization': `Bearer ${this.token}` }
+            });
+            
+            const blob = await response.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = `codes_${standardId || 'all'}_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            window.URL.revokeObjectURL(downloadUrl);
+            
+            this.showToast('Codes exported successfully!', 'success');
+            this.trackActivity('export_codes', `Exported codes ${standardId ? `for standard ${standardId}` : 'for all standards'}`);
+        } catch (error) {
+            console.error('Export error:', error);
+            this.showToast('Error exporting codes', 'error');
+        }
+    },
+    
+    // Export crosswalks to CSV
+    async exportCrosswalks() {
+        try {
+            const response = await fetch('/api/ImportExport/crosswalks/export', {
+                headers: { 'Authorization': `Bearer ${this.token}` }
+            });
+            
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `crosswalks_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            window.URL.revokeObjectURL(url);
+            
+            this.showToast('Crosswalks exported successfully!', 'success');
+            this.trackActivity('export_crosswalks', 'Exported all crosswalks');
+        } catch (error) {
+            console.error('Export error:', error);
+            this.showToast('Error exporting crosswalks', 'error');
+        }
+    },
+    
+    // Import codes from CSV (via file input)
+    async importCodesFromFile(file, standardId) {
+        try {
+            const text = await file.text();
+            
+            const result = await this.api(`ImportExport/codes/import/${standardId}`, {
+                method: 'POST',
+                body: JSON.stringify({ csvContent: text })
+            });
+            
+            this.showToast(
+                `Import complete! Imported: ${result.imported}, Skipped: ${result.skipped}, Errors: ${result.errors.length}`,
+                result.errors.length > 0 ? 'warning' : 'success'
+            );
+            
+            if (result.errors.length > 0) {
+                console.log('Import errors:', result.errors);
+            }
+            
+            this.trackActivity('import_codes', `Imported ${result.imported} codes to standard ${standardId}`);
+            this.loadClassificationCodes();
+            
+            return result;
+        } catch (error) {
+            console.error('Import error:', error);
+            this.showToast('Error importing codes', 'error');
+        }
+    },
+    
+    // Get mapping coverage statistics
+    async getMappingCoverage() {
+        try {
+            const coverage = await this.api('ImportExport/coverage');
+            
+            console.log('=== MAPPING COVERAGE ===');
+            console.log(`Overall: ${coverage.overallCoverage.toFixed(1)}% (${coverage.totalMappedCodes}/${coverage.totalCodes} codes)`);
+            console.log(`Total crosswalks: ${coverage.totalCrosswalks}`);
+            console.log('\nBy Standard:');
+            console.table(coverage.standardCoverage.map(s => ({
+                Standard: s.standardName,
+                Total: s.totalCodes,
+                Mapped: s.mappedCodes,
+                Unmapped: s.unmappedCodes,
+                Coverage: s.coveragePercentage.toFixed(1) + '%'
+            })));
+            
+            return coverage;
+        } catch (error) {
+            console.error('Error getting coverage:', error);
+            this.showToast('Error loading coverage data', 'error');
+        }
+    },
+
+    // ========== KEYBOARD SHORTCUTS ==========
+    
+    setupKeyboardShortcuts() {
+        document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd + K: Quick search
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.getElementById('global-search')?.focus();
+            }
+            
+            // Ctrl/Cmd + M: Create new mapping
+            if ((e.ctrlKey || e.metaKey) && e.key === 'm') {
+                e.preventDefault();
+                this.showModal('crosswalk');
+            }
+            
+            // Ctrl/Cmd + E: Export
+            if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+                e.preventDefault();
+                this.exportCodes();
+            }
+            
+            // Ctrl/Cmd + Z: Undo (future feature)
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                this.undo();
+            }
+            
+            // Ctrl/Cmd + Shift + Z: Redo (future feature)
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'z') {
+                e.preventDefault();
+                this.redo();
+            }
+            
+            // Escape: Close modal
+            if (e.key === 'Escape') {
+                this.closeModal();
+            }
+        });
+    },
+    
+    // ========== ACTIVITY TRACKING ==========
+    
+    trackActivity(action, description) {
+        const activity = {
+            action,
+            description,
+            timestamp: new Date().toISOString(),
+            user: this.currentUser
+        };
+        
+        this.recentActivity.unshift(activity);
+        
+        // Keep only last 50 activities
+        if (this.recentActivity.length > 50) {
+            this.recentActivity = this.recentActivity.slice(0, 50);
+        }
+        
+        // Save to localStorage
+        localStorage.setItem('recentActivity', JSON.stringify(this.recentActivity));
+    },
+    
+    loadRecentActivity() {
+        const stored = localStorage.getItem('recentActivity');
+        if (stored) {
+            try {
+                this.recentActivity = JSON.parse(stored);
+            } catch (e) {
+                this.recentActivity = [];
+            }
+        }
+    },
+    
+    showRecentActivity() {
+        const recent = this.recentActivity.slice(0, 10);
+        console.log('=== RECENT ACTIVITY ===');
+        console.table(recent.map(a => ({
+            Action: a.action,
+            Description: a.description,
+            Time: new Date(a.timestamp).toLocaleString()
+        })));
+    },
+    
+    // ========== UNDO/REDO (Placeholder) ==========
+    
+    undo() {
+        this.showToast('Undo feature coming soon!', 'info');
+    },
+    
+    redo() {
+        this.showToast('Redo feature coming soon!', 'info');
+    },
+    
+    // ========== BATCH OPERATIONS ==========
+    
+    async batchDeleteCodes(codeIds) {
+        if (!confirm(`Delete ${codeIds.length} codes? This cannot be undone.`)) {
+            return;
+        }
+        
+        let deleted = 0;
+        let errors = 0;
+        
+        for (const id of codeIds) {
+            try {
+                await this.api(`ClassificationCodes/${id}`, { method: 'DELETE' });
+                deleted++;
+            } catch (e) {
+                errors++;
+            }
+        }
+        
+        this.showToast(`Deleted ${deleted} codes. Errors: ${errors}`, errors > 0 ? 'warning' : 'success');
+        this.trackActivity('batch_delete', `Deleted ${deleted} codes`);
+        this.loadClassificationCodes();
+    },
+    
+    async batchDeleteCrosswalks(crosswalkIds) {
+        if (!confirm(`Delete ${crosswalkIds.length} crosswalks? This cannot be undone.`)) {
+            return;
+        }
+        
+        let deleted = 0;
+        let errors = 0;
+        
+        for (const id of crosswalkIds) {
+            try {
+                await this.api(`Crosswalks/${id}`, { method: 'DELETE' });
+                deleted++;
+            } catch (e) {
+                errors++;
+            }
+        }
+        
+        this.showToast(`Deleted ${deleted} crosswalks. Errors: ${errors}`, errors > 0 ? 'warning' : 'success');
+        this.trackActivity('batch_delete', `Deleted ${deleted} crosswalks`);
+        this.loadCrosswalks();
+    },
+
+    // ========== UI PANELS ==========
+    
+    // Show mapping coverage panel
+    async showMappingCoveragePanel() {
+        const panel = document.getElementById('coverage-panel');
+        const summaryDiv = document.getElementById('coverage-summary');
+        const detailsDiv = document.getElementById('coverage-details');
+        
+        panel.classList.remove('hidden');
+        summaryDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Loading coverage data...</div>';
+        detailsDiv.innerHTML = '';
+        
+        try {
+            const coverage = await this.api('ImportExport/coverage');
+            
+            // Summary
+            summaryDiv.innerHTML = `
+                <div class="coverage-stat">
+                    <div class="coverage-stat-value">${coverage.overallCoverage.toFixed(1)}%</div>
+                    <div class="coverage-stat-label">Overall Coverage</div>
+                </div>
+                <div class="coverage-stat">
+                    <div class="coverage-stat-value">${coverage.totalMappedCodes.toLocaleString()}</div>
+                    <div class="coverage-stat-label">Mapped Codes</div>
+                </div>
+                <div class="coverage-stat">
+                    <div class="coverage-stat-value">${(coverage.totalCodes - coverage.totalMappedCodes).toLocaleString()}</div>
+                    <div class="coverage-stat-label">Unmapped Codes</div>
+                </div>
+                <div class="coverage-stat">
+                    <div class="coverage-stat-value">${coverage.totalCrosswalks.toLocaleString()}</div>
+                    <div class="coverage-stat-label">Total Crosswalks</div>
+                </div>
+            `;
+            
+            // Details by standard
+            detailsDiv.innerHTML = `
+                <h4>Coverage by Standard</h4>
+                <div class="coverage-table">
+                    ${coverage.standardCoverage.map(s => `
+                        <div class="coverage-row">
+                            <div class="coverage-standard">${this.escapeHtml(s.standardName)}</div>
+                            <div class="coverage-bar-container">
+                                <div class="coverage-bar" style="width: ${s.coveragePercentage}%">
+                                    <span>${s.coveragePercentage.toFixed(1)}%</span>
+                                </div>
+                            </div>
+                            <div class="coverage-numbers">
+                                ${s.mappedCodes}/${s.totalCodes}
+                                <span class="unmapped-count">${s.unmappedCodes} unmapped</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        } catch (error) {
+            summaryDiv.innerHTML = '<div class="error-message">Error loading coverage data</div>';
+        }
+    },
+    
+    // Show recent activity panel
+    showRecentActivityPanel() {
+        const panel = document.getElementById('activity-panel');
+        const listDiv = document.getElementById('activity-list');
+        
+        panel.classList.remove('hidden');
+        
+        if (this.recentActivity.length === 0) {
+            listDiv.innerHTML = '<div class="empty-state"><p>No recent activity</p></div>';
+            return;
+        }
+        
+        listDiv.innerHTML = this.recentActivity.slice(0, 20).map(a => `
+            <div class="activity-item">
+                <div class="activity-icon">
+                    ${this.getActivityIcon(a.action)}
+                </div>
+                <div class="activity-details">
+                    <div class="activity-description">${this.escapeHtml(a.description)}</div>
+                    <div class="activity-time">${new Date(a.timestamp).toLocaleString()}</div>
+                </div>
+            </div>
+        `).join('');
+    },
+    
+    // Get icon for activity type
+    getActivityIcon(action) {
+        const icons = {
+            export_codes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+            export_crosswalks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+            import_codes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+            auto_map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="8 12 12 16 16 12"/></svg>',
+            batch_delete: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+        };
+        return icons[action] || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>';
+    },
+    
+    // Show import codes dialog
+    showImportCodesDialog() {
+        const standardId = document.getElementById('standard-filter').value;
+        
+        if (!standardId) {
+            this.showToast('Please select a standard first', 'error');
+            return;
+        }
+        
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.csv';
+        input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                await this.importCodesFromFile(file, parseInt(standardId));
+            }
+        };
+        input.click();
+    }
+
+};
+
+// Initialize app when DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    app.init();
+});
