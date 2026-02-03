@@ -226,7 +226,8 @@ const app = {
             standards: 'Standards',
             browser: 'Classification Browser',
             translator: 'Classification Translator',
-            mapper: 'Code Mapper'
+            mapper: 'Code Mapper',
+            admin: 'Database Administration'
         };
         document.getElementById('section-title').textContent = titles[section] || section;
 
@@ -256,7 +257,21 @@ const app = {
             case 'mapper':
                 this.setupMapper();
                 break;
+            case 'admin':
+                // Admin section is self-contained
+                break;
         }
+    },
+
+    // Show custom modal (for admin forms)
+    showCustomModal(title, htmlContent) {
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+
+        modalTitle.textContent = title;
+        modalBody.innerHTML = htmlContent;
+        modalOverlay.classList.remove('hidden');
     },
 
     // API helper

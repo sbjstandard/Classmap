@@ -1,0 +1,680 @@
+/* Admin & Database Maintenance Styles */
+
+.admin-container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.admin-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 0;
+}
+
+.admin-tab {
+    padding: 0.75rem 1.5rem;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: #64748b;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-tab:hover {
+    color: #1e293b;
+    background: #f8fafc;
+}
+
+.admin-tab.active {
+    color: #6366f1;
+    border-bottom-color: #6366f1;
+    background: #f0f9ff;
+}
+
+.admin-section {
+    display: none;
+}
+
+.admin-section.active {
+    display: block;
+}
+
+/* Quick Add Panel */
+.quick-add-panel {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+    box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+}
+
+.quick-add-panel h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.quick-add-panel h3 svg {
+    width: 32px;
+    height: 32px;
+}
+
+.quick-add-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.quick-add-btn {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 1.25rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.quick-add-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.6);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.quick-add-btn svg {
+    width: 24px;
+    height: 24px;
+}
+
+/* Bulk Import Section */
+.bulk-import-container {
+    background: white;
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 3rem;
+    text-align: center;
+    margin-bottom: 2rem;
+    transition: all 0.2s ease;
+}
+
+.bulk-import-container:hover {
+    border-color: #6366f1;
+    background: #f8fafc;
+}
+
+.bulk-import-container.dragover {
+    border-color: #6366f1;
+    background: #eef2ff;
+    border-style: solid;
+}
+
+.file-upload-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1rem;
+    color: #94a3b8;
+}
+
+.bulk-import-container h4 {
+    margin: 0 0 0.5rem 0;
+    color: #1e293b;
+}
+
+.bulk-import-container p {
+    color: #64748b;
+    margin-bottom: 1.5rem;
+}
+
+.file-input-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.file-input-wrapper input[type="file"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.file-input-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: #6366f1;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.file-input-label:hover {
+    background: #4f46e5;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+/* Template Downloads */
+.template-downloads {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.template-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #6366f1;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.template-link:hover {
+    background: #eef2ff;
+    border-color: #6366f1;
+}
+
+.template-link svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Inline Edit Table */
+.editable-table {
+    width: 100%;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.editable-table th {
+    background: #f8fafc;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 700;
+    color: #1e293b;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.editable-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.editable-table tr:hover {
+    background: #f8fafc;
+}
+
+.editable-table tr.editing {
+    background: #fef3c7;
+}
+
+.editable-cell {
+    position: relative;
+    cursor: pointer;
+}
+
+.editable-cell:hover::after {
+    content: "??";
+    position: absolute;
+    right: -20px;
+    opacity: 0.5;
+}
+
+.editable-cell input,
+.editable-cell select,
+.editable-cell textarea {
+    width: 100%;
+    padding: 0.5rem;
+    border: 2px solid #6366f1;
+    border-radius: 6px;
+    font-family: inherit;
+}
+
+.editable-cell textarea {
+    resize: vertical;
+    min-height: 60px;
+}
+
+/* Row Actions */
+.row-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.row-action-btn {
+    padding: 0.5rem;
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.row-action-btn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.row-action-btn.save {
+    color: #10b981;
+}
+
+.row-action-btn.cancel {
+    color: #ef4444;
+}
+
+.row-action-btn.delete {
+    color: #ef4444;
+}
+
+.row-action-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Add Row Button */
+.add-row-btn {
+    width: 100%;
+    padding: 1rem;
+    background: #f8fafc;
+    border: 2px dashed #cbd5e1;
+    border-radius: 8px;
+    color: #6366f1;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.add-row-btn:hover {
+    background: #eef2ff;
+    border-color: #6366f1;
+}
+
+/* Smart Form */
+.smart-form {
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-field label {
+    font-weight: 600;
+    color: #1e293b;
+    font-size: 0.875rem;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+    padding: 0.75rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.form-field.required label::after {
+    content: " *";
+    color: #ef4444;
+}
+
+.form-field small {
+    color: #64748b;
+    font-size: 0.75rem;
+}
+
+.form-field.error input,
+.form-field.error select,
+.form-field.error textarea {
+    border-color: #ef4444;
+}
+
+.form-field.error .error-message {
+    color: #ef4444;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.form-field.success input {
+    border-color: #10b981;
+}
+
+/* Validation Indicators */
+.validation-indicator {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.validation-indicator.valid {
+    color: #10b981;
+}
+
+.validation-indicator.invalid {
+    color: #ef4444;
+}
+
+/* Duplicate Detection */
+.duplicate-warning {
+    background: #fef3c7;
+    border: 2px solid #f59e0b;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+    display: flex;
+    align-items: start;
+    gap: 0.75rem;
+}
+
+.duplicate-warning svg {
+    width: 24px;
+    height: 24px;
+    color: #f59e0b;
+    flex-shrink: 0;
+}
+
+.duplicate-warning-content h5 {
+    margin: 0 0 0.5rem 0;
+    color: #92400e;
+}
+
+.duplicate-warning-content p {
+    margin: 0;
+    color: #78350f;
+    font-size: 0.875rem;
+}
+
+.duplicate-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0 0;
+}
+
+.duplicate-list li {
+    padding: 0.5rem;
+    background: white;
+    border-radius: 6px;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+}
+
+/* Batch Actions Bar */
+.batch-actions-bar {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    border-top: 2px solid #e2e8f0;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+}
+
+.batch-actions-bar.visible {
+    transform: translateY(0);
+}
+
+.batch-actions-bar .selected-count {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.batch-actions-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Preview Panel */
+.preview-panel {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+}
+
+.preview-panel h4 {
+    margin: 0 0 1rem 0;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.preview-table {
+    max-height: 400px;
+    overflow-y: auto;
+    border-radius: 8px;
+}
+
+/* Import Progress */
+.import-progress {
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-top: 2rem;
+}
+
+.progress-bar-container {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 1rem 0;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+    transition: width 0.3s ease;
+    border-radius: 4px;
+}
+
+.import-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.import-stat {
+    text-align: center;
+    padding: 1rem;
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.import-stat .number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.import-stat .label {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin-top: 0.25rem;
+}
+
+.import-stat.success .number {
+    color: #10b981;
+}
+
+.import-stat.error .number {
+    color: #ef4444;
+}
+
+.import-stat.warning .number {
+    color: #f59e0b;
+}
+
+/* Validation Rules Panel */
+.validation-rules {
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.validation-rules h5 {
+    margin: 0 0 1rem 0;
+    color: #3730a3;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.validation-rules ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.validation-rules li {
+    padding: 0.5rem 0;
+    color: #4338ca;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.validation-rules li svg {
+    width: 16px;
+    height: 16px;
+    color: #6366f1;
+}
+
+/* Relationship Builder */
+.relationship-builder {
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.relationship-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.relationship-arrow {
+    font-size: 1.5rem;
+    color: #6366f1;
+    font-weight: bold;
+}
+
+.relationship-type {
+    padding: 0.5rem 1rem;
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.875rem;
+}
+
+/* Success Feedback */
+.success-feedback {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-top: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.success-feedback svg {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.success-feedback h4 {
+    margin: 0 0 0.5rem 0;
+}
+
+.success-feedback p {
+    margin: 0;
+    opacity: 0.9;
+}

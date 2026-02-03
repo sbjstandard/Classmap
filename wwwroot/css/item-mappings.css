@@ -59,6 +59,31 @@
     font-weight: 700;
     color: #1e293b;
     margin: 0;
+    flex: 1;
+}
+
+/* Coverage indicator */
+.coverage-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 0.75rem;
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.coverage-bar {
+    width: 60px;
+    height: 4px;
+    background: #e2e8f0;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.coverage-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+    transition: width 0.3s ease;
 }
 
 .standard-name {
@@ -122,6 +147,42 @@
 .code-item > div:last-of-type {
     color: #64748b !important;
     line-height: 1.6;
+}
+
+/* Quick actions for standard cards */
+.standard-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.btn-sm.btn-secondary {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.btn-sm.btn-secondary:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.btn-sm svg {
+    width: 14px;
+    height: 14px;
+    vertical-align: middle;
+    margin-right: 4px;
 }
 
 .crosswalk-detail-card {
