@@ -33,10 +33,19 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ClassMap.Services.DataValidationService>();
 builder.Services.AddScoped<ClassMap.Services.CodeMatchingService>();
 builder.Services.AddScoped<ClassMap.Services.ImportExportService>();
+builder.Services.AddScoped<ClassMap.Services.IfcEnrichmentService>();
 
 var app = builder.Build();
 
-app.UseDefaultFiles();
+// Rewrite root URL to serve landing.html instead of index.html
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/")
+    {
+        context.Request.Path = "/landing.html";
+    }
+    await next();
+});
 app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())
@@ -52,5 +61,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Serve the app at /app for authenticated users
+app.MapGet("/app", () => Results.File(
+    Path.Combine(app.Environment.WebRootPath, "index.html"),
+    "text/html"));
 
 await app.RunAsync();

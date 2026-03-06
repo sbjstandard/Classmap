@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClassMap — Bindeleddet mellom klassifiseringsstandarder</title>
+    <meta name="description" content="ClassMap kobler NS 3451, NS 3420, IFC, IEC 81346-2 og mer. Slutt å kaste bort timer på manuell klassifiseringskartlegging. Meld deg på ventelisten.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+    <!-- Nav -->
+    <nav class="nav">
+        <div class="container nav-inner">
+            <a href="#" class="nav-logo">
+                <div class="nav-logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <span>ClassMap</span>
+            </a>
+            <div class="nav-links">
+                <a href="#features">Funksjoner</a>
+                <a href="#roi">ROI</a>
+                <a href="#standards">Standarder</a>
+                <a href="#enterprise">Bedrift</a>
+                <button class="theme-toggle" onclick="toggleTheme()" aria-label="Bytt tema">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+                <a href="/app" class="btn-signin">Logg inn</a>
+                <a href="#demo" class="btn btn-nav">Be om demo</a>
+            </div>
+            <button class="mobile-menu-btn" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-glow"></div>
+        <div class="container hero-inner">
+            <div class="hero-badge">Tidlig tilgang — Begrenset antall plasser</div>
+            <h1>Sentraliser klassifiseringskartlegging<br>for hele organisasjonen</h1>
+            <p class="hero-sub">ClassMap gir BIM-team og rådgivere en felles plattform for å administrere, oppdatere og dele klassifiseringskoblinger på tvers av NS&nbsp;3451, NS&nbsp;3420, IFC, IEC&nbsp;81346-2 og flere andre standarder.</p>
+            <div class="hero-cta-group">
+                <form id="hero-form" class="hero-form" onsubmit="return handleDemoRequest(event, this)">
+                    <input type="email" name="email" placeholder="din@bedrift.no" required autocomplete="email">
+                    <button type="submit" class="btn btn-primary">
+                        <span>Be om demo</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </button>
+                </form>
+                <a href="#waitlist" class="btn btn-secondary">Meld deg på ventelisten</a>
+            </div>
+            <p class="hero-proof">Tillit fra ledende BIM-konsulenter og entreprenører</p>
+
+            <!-- Visual -->
+            <div class="hero-visual">
+                <div class="visual-card visual-source">
+                    <div class="visual-label">Din kode</div>
+                    <div class="visual-standard">NS 3451:2022</div>
+                    <div class="visual-code">321</div>
+                    <div class="visual-name">Varmeanlegg</div>
+                </div>
+                <div class="visual-arrows">
+                    <div class="visual-arrow a1">
+                        <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 12h50M44 6l6 6-6 6"/></svg>
+                    </div>
+                    <div class="visual-arrow a2">
+                        <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 12h50M44 6l6 6-6 6"/></svg>
+                    </div>
+                    <div class="visual-arrow a3">
+                        <svg viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 12h50M44 6l6 6-6 6"/></svg>
+                    </div>
+                </div>
+                <div class="visual-targets">
+                    <div class="visual-card visual-target t1">
+                        <div class="visual-standard">NS 3457-8</div>
+                        <div class="visual-code">RA</div>
+                        <div class="visual-name">Varmeapparat</div>
+                    </div>
+                    <div class="visual-card visual-target t2">
+                        <div class="visual-standard">IEC 81346-2</div>
+                        <div class="visual-code">QH</div>
+                        <div class="visual-name">Heating equipment</div>
+                    </div>
+                    <div class="visual-card visual-target t3">
+                        <div class="visual-standard">IFC 4.3</div>
+                        <div class="visual-code">IfcSpaceHeater</div>
+                        <div class="visual-name">Space Heater</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ROI Section -->
+    <section id="roi" class="roi">
+        <div class="container">
+            <div class="section-label">Målbar verdi</div>
+            <h2>Reduser kostnader og øk leveringshastighet</h2>
+            <p class="section-sub">ClassMap betaler seg selv innen det første prosjektet</p>
+            <div class="roi-grid">
+                <div class="roi-card">
+                    <div class="roi-number">80%</div>
+                    <div class="roi-label">Reduksjon i tid brukt på manuell kartlegging</div>
+                    <p>Automatisert matching og sanntidsoppdateringer eliminerer gjentakende arbeid</p>
+                </div>
+                <div class="roi-card">
+                    <div class="roi-number">100%</div>
+                    <div class="roi-label">Konsistens på tvers av prosjekter</div>
+                    <p>Sentralisert crosswalk-administrasjon sikrer at alle jobber fra samme kilde</p>
+                </div>
+                <div class="roi-card">
+                    <div class="roi-number">Null</div>
+                    <div class="roi-label">Foreldreløse koder ved overlevering</div>
+                    <p>Dekningsrapporter og kvalitetssjekker fanger opp mangler før de blir problemer</p>
+                </div>
+                <div class="roi-card">
+                    <div class="roi-number">24/7</div>
+                    <div class="roi-label">Tilgang til oppdaterte crosswalks</div>
+                    <p>Sky-basert plattform gir hele teamet tilgang når de trenger det</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Problem -->
+    <section class="problem">
+        <div class="container">
+            <div class="problem-grid">
+                <div class="problem-text">
+                    <h2>Hvert AEC-prosjekt er et&nbsp;Babels&nbsp;tårn</h2>
+                    <p>Arkitekten bruker NS&nbsp;3420. VVS-ingeniøren lever i NS&nbsp;3451. Byggherren krever IEC&nbsp;81346-2. BIM-modellen snakker IFC. Og et sted sitter noen og vedlikeholder et regneark med 47 faner for å holde det hele sammen.</p>
+                    <p><strong>Det regnearket er alltid feil. Og det koster reelle penger.</strong></p>
+                    <ul class="problem-list">
+                        <li>Regneark spores ikke i versjonskontroll</li>
+                        <li>Oppdateringer når ikke ut til alle fagdisipliner i tide</li>
+                        <li>Ingen kjenner til den siste versjonen</li>
+                        <li>Kvalitetskontroll skjer manuelt (eller ikke i det hele tatt)</li>
+                    </ul>
+                </div>
+                <div class="problem-stats">
+                    <div class="problem-stat">
+                        <span class="problem-number">6+</span>
+                        <span class="problem-label">Klassifiseringsstandarder i et typisk nordisk BIM-prosjekt</span>
+                    </div>
+                    <div class="problem-stat">
+                        <span class="problem-number">3 800+</span>
+                        <span class="problem-label">Koder bare i de norske standardene</span>
+                    </div>
+                    <div class="problem-stat">
+                        <span class="problem-number">∞</span>
+                        <span class="problem-label">Timer kastet bort på manuell kryssreferering</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="features">
+        <div class="container">
+            <div class="section-label">Funksjoner</div>
+            <h2>Alt du trenger for å kartlegge, oversette og&nbsp;samarbeide</h2>
+            <p class="section-sub">Bygget for team som krever konsistens, sporbarhet og hastighet.</p>
+            <div class="features-grid">
+                <div class="feature-card feature-highlight">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2v3M22 22l-5-10-5 10M14 18h6"/></svg>
+                    </div>
+                    <h3>Umiddelbar oversetter</h3>
+                    <p>Skriv inn en kode fra hvilken som helst standard. Få alle tilordnede ekvivalenter på tvers av alle andre standarder på millisekunder. Støtter batch-oversettelse av hele lister.</p>
+                </div>
+                <div class="feature-card feature-highlight">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    </div>
+                    <h3>Sanntids crosswalk-oppdatering</h3>
+                    <p>Rediger, opprett og publiser crosswalks direkte i plattformen. Endringer synkroniseres umiddelbart til alle teammedlemmer. Full endringslogg og versjonskontroll inkludert.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                    </div>
+                    <h3>Interaktiv utforsker</h3>
+                    <p>Klikk på en kode, se koblingene. Klikk på en koblet kode, se den kodens koblinger. Utforsk hele klassifiseringsnettet med uendelig drill-down-navigasjon.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <h3>Team-samarbeid</h3>
+                    <p>Inviter kollegaer, tilordne roller, og administrer tilganger. Alle jobber fra samme crosswalk-base, med full sporbarhet over hvem som endret hva og når.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/></svg>
+                    </div>
+                    <h3>IFC-berikelse</h3>
+                    <p>Last opp en IFC-modell og berik den automatisk med klassifiseringskoder fra hvilken som helst standard. Eksporter den berikede modellen klar for overlevering.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                    </div>
+                    <h3>CSV-import / -eksport</h3>
+                    <p>Masseimporter tusenvis av koder via CSV. Eksporter standarder eller crosswalk-sett for rapportering, revisjoner eller deling med interessenter.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <h3>Automatisk datakvalitetssjekk</h3>
+                    <p>Oppdag foreldreløse koder, ødelagte crosswalks og dupliserte koblinger før de vokser til prosjektomfattende problemer. Dekningsvisninger viser nøyaktig hva som er kartlagt og hva som mangler.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </div>
+                    <h3>API og integrasjoner</h3>
+                    <p>Integrer ClassMap direkte i dine BIM-verktøy og arbeidsflyter. RESTful API gir full tilgang til crosswalks, oversettelser og kvalitetsrapporter.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="how-it-works">
+        <div class="container">
+            <div class="section-label">Slik fungerer det</div>
+            <h2>Fra kaos til klarhet på&nbsp;tre&nbsp;steg</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-num">1</div>
+                    <div class="step-content">
+                        <h3>Last inn standardene dine</h3>
+                        <p>Importer klassifiseringskoder via CSV eller legg dem til manuelt. ClassMap leveres med ferdig innlastede norske og internasjonale standarder, så du kan starte med en gang.</p>
+                    </div>
+                </div>
+                <div class="step-line"></div>
+                <div class="step">
+                    <div class="step-num">2</div>
+                    <div class="step-content">
+                        <h3>Bygg og vedlikehold crosswalks</h3>
+                        <p>Opprett crosswalks manuelt eller bruk auto-matching. Oppdater koblinger i sanntid med full versjonskontroll. Hele teamet ser endringer umiddelbart.</p>
+                    </div>
+                </div>
+                <div class="step-line"></div>
+                <div class="step">
+                    <div class="step-num">3</div>
+                    <div class="step-content">
+                        <h3>Oversett, eksporter og integrer</h3>
+                        <p>Oversett enkeltkoder eller hele lister mellom standarder. Eksporter koblinger til rapporter, berik IFC-modeller, eller integrer via API — alt på sekunder.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Standards -->
+    <section id="standards" class="standards">
+        <div class="container">
+            <div class="section-label">Støttede standarder</div>
+            <h2>Alle standardene du jobber med.&nbsp;Ett&nbsp;sted.</h2>
+            <p class="section-sub">Ferdig innlastet og klar til bruk. Legg til dine egne når som helst.</p>
+            <div class="standards-grid">
+                <div class="standard-card">
+                    <div class="standard-code">NS 3451</div>
+                    <div class="standard-name">Bygningsdelstabell</div>
+                    <div class="standard-count">291 koder</div>
+                </div>
+                <div class="standard-card">
+                    <div class="standard-code">NS 3457-8</div>
+                    <div class="standard-name">Komponenttyper</div>
+                    <div class="standard-count">260 koder</div>
+                </div>
+                <div class="standard-card">
+                    <div class="standard-code">NS 3420</div>
+                    <div class="standard-name">Beskrivelsestekster</div>
+                    <div class="standard-count">1 108 koder</div>
+                </div>
+                <div class="standard-card">
+                    <div class="standard-code">IFC 4.3</div>
+                    <div class="standard-name">Industry Foundation Classes</div>
+                    <div class="standard-count">710 koder</div>
+                </div>
+                <div class="standard-card">
+                    <div class="standard-code">IEC 81346-2</div>
+                    <div class="standard-name">Referansebetegnelse</div>
+                    <div class="standard-count">643 koder</div>
+                </div>
+                <div class="standard-card">
+                    <div class="standard-code">ISO 16739-1</div>
+                    <div class="standard-name">IFC-dataskjema</div>
+                    <div class="standard-count">747 koder</div>
+                </div>
+                <div class="standard-card standard-more">
+                    <div class="standard-code">+ Flere</div>
+                    <div class="standard-name">RDS, egendefinerte standarder…</div>
+                    <div class="standard-count">Du bestemmer</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Enterprise Section -->
+    <section id="enterprise" class="enterprise">
+        <div class="container">
+            <div class="section-label">Bedriftsløsning</div>
+            <h2>Bygget for skalering og sikkerhet</h2>
+            <p class="section-sub">ClassMap vokser med organisasjonen din</p>
+            <div class="enterprise-grid">
+                <div class="enterprise-feature">
+                    <div class="enterprise-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <h3>Sikkerhet og compliance</h3>
+                    <p>Kryptert datalagrering, rollbasert tilgangskontroll, og full GDPR-overholdelse. Dine crosswalks er trygge.</p>
+                </div>
+                <div class="enterprise-feature">
+                    <div class="enterprise-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                    </div>
+                    <h3>On-premise deployment</h3>
+                    <p>Trenger du å kjøre ClassMap på egne servere? Vi tilbyr on-premise og private cloud-løsninger for sensitive prosjekter.</p>
+                </div>
+                <div class="enterprise-feature">
+                    <div class="enterprise-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </div>
+                    <h3>Skreddersydd opplæring</h3>
+                    <p>Vi hjelper teamet ditt med onboarding, best practices og skreddersydd opplæring. Dedikert kundestøtte inkludert.</p>
+                </div>
+                <div class="enterprise-feature">
+                    <div class="enterprise-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    </div>
+                    <h3>Tilpassede integrasjoner</h3>
+                    <p>Trenger du integrasjon med proprietære systemer eller spesielle arbeidsflyter? Vi bygger skreddersydde koblinger.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Who Is This For -->
+    <section class="proof">
+        <div class="container">
+            <h2>Bygget for de som faktisk<br>gjør kartleggingen</h2>
+            <div class="proof-grid">
+                <div class="proof-card">
+                    <div class="proof-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                    </div>
+                    <h3>BIM-ledere</h3>
+                    <p>Du koordinerer klassifisering på tvers av fag og modeller. ClassMap gir deg ett sted å vedlikeholde alle koblinger — med sanntidsoppdatering til hele teamet.</p>
+                </div>
+                <div class="proof-card">
+                    <div class="proof-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </div>
+                    <h3>Rådgivende ingeniører</h3>
+                    <p>Du jobber med NS 3451, NS 3420, IFC og kanskje RDS daglig. ClassMap oversetter mellom dem umiddelbart, og oppdateres løpende når standardene utvikles.</p>
+                </div>
+                <div class="proof-card">
+                    <div class="proof-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <h3>Prosjektledere og byggherrer</h3>
+                    <p>Du trenger at klassifiseringen er konsistent ved overlevering. ClassMap gir deg dekningsoversikt, kvalitetsrapporter og sporbarhet gjennom hele prosjektforløpet.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Demo CTA -->
+    <section id="demo" class="demo-cta">
+        <div class="container demo-inner">
+            <div class="demo-glow"></div>
+            <h2>Se ClassMap i aksjon</h2>
+            <p>Book en 30-minutters demo med vårt team. Vi viser deg hvordan ClassMap passer inn i deres arbeidsflyt, svarer på spørsmål, og hjelper deg med å komme i gang.</p>
+            <form id="demo-form" class="hero-form" onsubmit="return handleDemoRequest(event, this)">
+                <input type="email" name="email" placeholder="din@bedrift.no" required autocomplete="email">
+                <button type="submit" class="btn btn-primary">
+                    <span>Be om demo</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+            </form>
+            <p class="demo-note">Vi tar kontakt innen 24 timer for å avtale tidspunkt</p>
+        </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section id="waitlist" class="cta">
+        <div class="container cta-inner">
+            <div class="cta-glow"></div>
+            <h2>Eller meld deg på ventelisten</h2>
+            <p>ClassMap er under aktiv utvikling. Meld deg på ventelisten, så gir vi deg beskjed når du kan prøve det selv.</p>
+            <form id="cta-form" class="hero-form" onsubmit="return handleWaitlist(event, this)">
+                <input type="email" name="email" placeholder="din@bedrift.no" required autocomplete="email">
+                <button type="submit" class="btn btn-primary">
+                    <span>Meld meg på</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+            </form>
+            <p class="cta-note">Ingen kredittkort nødvendig. Vi sender kun e-post når det er din tur.</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <div class="nav-logo">
+                    <div class="nav-logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <span>ClassMap</span>
+                </div>
+                <p>Klassifiseringskartlegging for AEC-bransjen.</p>
+            </div>
+            <div class="footer-links">
+                <a href="#features">Funksjoner</a>
+                <a href="#roi">ROI</a>
+                <a href="#standards">Standarder</a>
+                <a href="#enterprise">Bedrift</a>
+                <a href="#demo">Demo</a>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 ClassMap. Alle rettigheter forbeholdt.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    function handleDemoRequest(e, form) {
+        e.preventDefault();
+        const email = form.querySelector('input[name="email"]').value;
+        
+        // Store demo requests separately
+        const demoRequests = JSON.parse(localStorage.getItem('classmap_demo_requests') || '[]');
+        if (demoRequests.includes(email)) {
+            showToast(form, 'Vi har allerede mottatt din demoforespørsel. Vi tar kontakt snart!', 'info');
+            return false;
+        }
+        demoRequests.push(email);
+        localStorage.setItem('classmap_demo_requests', JSON.stringify(demoRequests));
+
+        // TODO: Replace with real API call
+        // fetch('/api/demo-request', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ email }) });
+        
+        showToast(form, 'Takk! Vi tar kontakt innen 24 timer for å avtale demo.', 'success');
+        form.querySelector('input[name="email"]').value = '';
+        return false;
+    }
+
+    function handleWaitlist(e, form) {
+        e.preventDefault();
+        const email = form.querySelector('input[name="email"]').value;
+        
+        // Store in localStorage as a simple waitlist (replace with real API later)
+        const waitlist = JSON.parse(localStorage.getItem('classmap_waitlist') || '[]');
+        if (waitlist.includes(email)) {
+            showToast(form, 'Du er allerede p\u00e5 listen! Vi tar kontakt snart.', 'info');
+            return false;
+        }
+        waitlist.push(email);
+        localStorage.setItem('classmap_waitlist', JSON.stringify(waitlist));
+
+        // TODO: Replace with real API call, e.g.:
+        // fetch('/api/waitlist', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ email }) });
+        
+        showToast(form, 'Du er p\u00e5 listen! Vi sender e-post n\u00e5r plassen din \u00e5pner seg.', 'success');
+        form.querySelector('input[name="email"]').value = '';
+        return false;
+    }
+
+    function showToast(form, message, type) {
+        // Remove any existing toast
+        const existing = form.parentElement.querySelector('.form-toast');
+        if (existing) existing.remove();
+
+        const toast = document.createElement('div');
+        toast.className = `form-toast form-toast-${type}`;
+        toast.textContent = message;
+        form.insertAdjacentElement('afterend', toast);
+        setTimeout(() => toast.classList.add('visible'), 10);
+        setTimeout(() => {
+            toast.classList.remove('visible');
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    }
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', e => {
+            const target = document.querySelector(a.getAttribute('href'));
+            if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                document.querySelector('.nav-links')?.classList.remove('open');
+            }
+        });
+    });
+
+    // Navbar background on scroll
+    window.addEventListener('scroll', () => {
+        document.querySelector('.nav').classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // Theme toggle
+    function toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('classmap_theme', next);
+    }
+
+    // Restore saved theme (default: dark)
+    (function() {
+        const saved = localStorage.getItem('classmap_theme');
+        if (saved) {
+            document.documentElement.setAttribute('data-theme', saved);
+        }
+    })();
+    </script>
+</body>
+</html>

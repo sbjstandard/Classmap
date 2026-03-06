@@ -1,4 +1,4 @@
-// ClassMap Application
+﻿// ClassMap Application
 const app = {
     token: null,
     currentUser: null,
@@ -25,6 +25,9 @@ const app = {
             this.token = token;
             this.currentUser = user;
             this.showMainScreen();
+        } else {
+            // No auth - show login screen
+            this.showLogin();
         }
     },
 
@@ -95,16 +98,19 @@ const app = {
 
             const data = await response.json();
             console.log('Login response:', data);
+            console.log('Token from response:', data.data?.accessToken);
 
-            if (response.ok && data.success) {
+            if (response.ok && data.success && data.data && data.data.accessToken) {
                 this.token = data.data.accessToken;
                 this.currentUser = email;
                 localStorage.setItem('token', this.token);
                 localStorage.setItem('user', email);
+                console.log('Token saved:', this.token);
                 errorEl.classList.add('hidden');
-                this.showMainScreen();
+                await this.showMainScreen();
             } else {
-                errorEl.textContent = data.message || 'Login failed';
+                console.error('Login failed - response:', data);
+                errorEl.textContent = data.message || 'Login failed - no token received';
                 errorEl.classList.remove('hidden');
             }
         } catch (error) {
@@ -179,26 +185,50 @@ const app = {
         this.currentUser = null;
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        this.showLogin();
+    },
+    
+    // Show login screen
+    showLogin() {
         document.getElementById('login-screen').classList.add('active');
         document.getElementById('login-screen').classList.remove('hidden');
         document.getElementById('main-screen').classList.remove('active');
         document.getElementById('main-screen').classList.add('hidden');
         document.getElementById('username').value = '';
         document.getElementById('password').value = '';
-        this.showLogin();
+        // Clear any error messages
+        const loginError = document.getElementById('login-error');
+        const registerError = document.getElementById('register-error');
+        if (loginError) loginError.classList.add('hidden');
+        if (registerError) registerError.classList.add('hidden');
     },
 
     // Show main screen after login
     async showMainScreen() {
+        console.log('showMainScreen called, token:', this.token);
+        
         document.getElementById('login-screen').classList.remove('active');
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('main-screen').classList.add('active');
         document.getElementById('main-screen').classList.remove('hidden');
         document.getElementById('user-display').textContent = this.currentUser;
 
-        // Load initial data
-        await this.loadStandards();
-        this.loadDashboard();
+        // Load initial data (with error handling to prevent infinite logout loop)
+        try {
+            await this.loadStandards();
+        } catch (error) {
+            console.error('Failed to load standards:', error);
+            // Don't logout on first load - token might just be invalid
+            if (error.message !== 'Please login to continue') {
+                throw error;
+            }
+        }
+        
+        try {
+            this.loadDashboard();
+        } catch (error) {
+            console.error('Failed to load dashboard:', error);
+        }
     },
 
     // Show a specific section
@@ -227,6 +257,7 @@ const app = {
             browser: 'Classification Browser',
             translator: 'Classification Translator',
             mapper: 'Code Mapper',
+            'ifc-enrichment': 'IFC File Enrichment',
             admin: 'Database Administration'
         };
         document.getElementById('section-title').textContent = titles[section] || section;
@@ -257,6 +288,9 @@ const app = {
             case 'mapper':
                 this.setupMapper();
                 break;
+            case 'ifc-enrichment':
+                this.initIfcEnrichment();
+                break;
             case 'admin':
                 // Admin section is self-contained
                 break;
@@ -277,18 +311,29 @@ const app = {
     // API helper
     async api(endpoint, options = {}) {
         const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.token}`
+            'Content-Type': 'application/json'
         };
+        
+        // Only add Authorization header if we have a token
+        if (this.token) {
+            headers['Authorization'] = `Bearer ${this.token}`;
+            console.log('API call to', endpoint, 'with token:', this.token.substring(0, 20) + '...');
+        } else {
+            console.log('API call to', endpoint, 'WITHOUT token');
+        }
 
         const response = await fetch(`/api/${endpoint}`, {
             ...options,
             headers: { ...headers, ...options.headers }
         });
+        
+        console.log('API response status:', response.status, 'for', endpoint);
 
-        if (response.status === 401) {
+        if (response.status === 401 || response.status === 403) {
+            // Unauthorized or Forbidden - redirect to login
+            console.log('Authentication required - redirecting to login');
             this.logout();
-            throw new Error('Session expired');
+            throw new Error('Please login to continue');
         }
 
         if (!response.ok) {
@@ -406,7 +451,7 @@ const app = {
                 <div style="display: flex; flex-direction: column; gap: 6px;">
                     <div style="font-size: 1.25rem; font-weight: 600; color: #1e293b;">Mappings for: ${this.escapeHtml(response.item.name)}</div>
                     <div style="font-size: 0.875rem; font-weight: 500; color: #64748b;">
-                        Item ID: ${response.item.id} � ${response.totalMappings} total crosswalk${response.totalMappings !== 1 ? 's' : ''}
+                        Item ID: ${response.item.id} • ${response.totalMappings} total crosswalk${response.totalMappings !== 1 ? 's' : ''}
                     </div>
                 </div>
             `;
@@ -476,7 +521,13 @@ const app = {
 
                     <details style="margin-top: 2rem;" open>
                         <summary style="cursor: pointer; font-weight: 600; padding: 0.75rem; background: #f8f9fa; border-radius: 6px; margin-bottom: 1rem; color: #1e293b;">
-                            <span style="font-size: 1rem;">All Crosswalk Details (${response.allMappings.length})</span>
+                            <span style="font-size: 1rem; display: flex; align-items: center; gap: 0.5em;">
+                                <svg style="width: 1em; height: 1em; vertical-align: middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                    <polyline points="12 5 19 12 12 19"/>
+                                </svg>
+                                All Crosswalk Details (${response.allMappings.length})
+                            </span>
                         </summary>
                         <div class="crosswalks-list" style="max-height: 400px; overflow-y: auto;">
             `;
@@ -495,7 +546,7 @@ const app = {
                                     </div>
                                 ` : '<div style="color: #94a3b8; font-style: italic;">No source code</div>'}
                             </div>
-                            <div style="font-size: 1.5rem; color: #6366f1; font-weight: bold; flex-shrink: 0;">?</div>
+                            <div style="font-size: 1.5rem; color: #6366f1; font-weight: bold; flex-shrink: 0; text-align: center;" title="${mapping.relationshipType ? this.escapeHtml(mapping.relationshipType) : ''}">${mapping.relationshipType === 'equivalent' ? '=' : mapping.relationshipType === 'broader' ? '⊃' : mapping.relationshipType === 'narrower' ? '⊂' : mapping.relationshipType === 'related' ? '≈' : '→'}</div>
                             <div style="flex: 1; min-width: 0;">
                                 <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Target</div>
                                 <div style="font-weight: 600; color: #1e293b;">${this.escapeHtml(mapping.targetSystem.standardNumber)}</div>
@@ -648,11 +699,14 @@ const app = {
     browserCodes: [],
     browserAllCodes: [],
     selectedCodeId: null,
+    browserNavHistory: [], // Navigation breadcrumb stack
 
     // Setup browser
     setupBrowser() {
         this.populateStandardDropdowns();
         document.getElementById('browser-search').value = '';
+        this.browserNavHistory = [];
+        this.updateBreadcrumb();
         if (!document.getElementById('browser-standard').value) {
             document.getElementById('browser-codes-list').innerHTML = `
                 <div class="empty-state">
@@ -681,6 +735,10 @@ const app = {
         const standardId = document.getElementById('browser-standard').value;
         const listContainer = document.getElementById('browser-codes-list');
         const countBadge = document.getElementById('browser-count');
+
+        // Reset navigation history when changing standard
+        this.browserNavHistory = [];
+        this.updateBreadcrumb();
 
         if (!standardId) {
             this.browserCodes = [];
@@ -767,7 +825,90 @@ const app = {
     async selectBrowserCode(codeId) {
         this.selectedCodeId = codeId;
         this.renderBrowserCodes();
+        // Add to navigation history
+        const code = this.browserAllCodes.find(c => c.classificationCodeID === codeId);
+        if (code) {
+            const standard = this.standards.find(s => s.standardID === code.standardID);
+            this.browserNavHistory = [{
+                codeId: codeId,
+                code: code.code,
+                name: code.name,
+                standardName: standard?.standardNumberDated || 'Unknown'
+            }];
+            this.updateBreadcrumb();
+        }
         await this.loadMappingsForCode(codeId);
+    },
+
+    // Navigate to a mapped code (drill-down from the mappings panel)
+    async navigateToMappedCode(codeId, codeValue, codeName, standardName) {
+        this.selectedCodeId = codeId;
+        // Push to navigation history
+        this.browserNavHistory.push({
+            codeId: codeId,
+            code: codeValue,
+            name: codeName,
+            standardName: standardName
+        });
+        this.updateBreadcrumb();
+        // Highlight in left panel if it belongs to the current standard
+        this.renderBrowserCodes();
+        await this.loadMappingsForCode(codeId);
+    },
+
+    // Navigate back to a breadcrumb entry
+    async navigateToBreadcrumb(index) {
+        if (index < 0) {
+            // Go back to root (no code selected)
+            this.browserNavHistory = [];
+            this.selectedCodeId = null;
+            this.updateBreadcrumb();
+            this.renderBrowserCodes();
+            this.clearMappings();
+            return;
+        }
+        // Truncate history to the clicked breadcrumb
+        this.browserNavHistory = this.browserNavHistory.slice(0, index + 1);
+        const entry = this.browserNavHistory[index];
+        this.selectedCodeId = entry.codeId;
+        this.updateBreadcrumb();
+        this.renderBrowserCodes();
+        await this.loadMappingsForCode(entry.codeId);
+    },
+
+    // Update breadcrumb display
+    updateBreadcrumb() {
+        const container = document.getElementById('browser-breadcrumb');
+        if (this.browserNavHistory.length === 0) {
+            container.classList.add('hidden');
+            return;
+        }
+        container.classList.remove('hidden');
+
+        let html = `<button class="breadcrumb-item breadcrumb-root" onclick="app.navigateToBreadcrumb(-1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <line x1="3" y1="9" x2="21" y2="9"/>
+                <line x1="9" y1="21" x2="9" y2="9"/>
+            </svg>
+            All Codes
+        </button>`;
+
+        this.browserNavHistory.forEach((entry, i) => {
+            const isLast = i === this.browserNavHistory.length - 1;
+            html += `<span class="breadcrumb-separator">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                    <polyline points="9 18 15 12 9 6"/>
+                </svg>
+            </span>`;
+            html += `<button class="breadcrumb-item ${isLast ? 'breadcrumb-current' : ''}" 
+                onclick="app.navigateToBreadcrumb(${i})" title="${this.escapeHtml(entry.name)}">
+                <span class="breadcrumb-standard">${this.escapeHtml(entry.standardName)}</span>
+                <span class="breadcrumb-code">${this.escapeHtml(entry.code)}</span>
+            </button>`;
+        });
+
+        container.innerHTML = html;
     },
 
     // Load mappings for selected code
@@ -822,24 +963,54 @@ const app = {
             }
 
             // Group mappings by standard for better display
-            const groupedByStandard = mappings.reduce((acc, m) => {
+            const groupedByStandard = {};
+            for (const m of mappings) {
                 const stdName = m.standard?.standardNumberDated || 'Unknown';
-                if (!acc[stdName]) acc[stdName] = [];
-                acc[stdName].push(m);
-                return acc;
-            }, {});
+                if (!groupedByStandard[stdName]) groupedByStandard[stdName] = [];
+                groupedByStandard[stdName].push(m);
+            }
 
-            mappingsContainer.innerHTML = mappings.map(m => `
-                <div class="mapping-card">
-                    <div class="mapping-header">
-                        <span class="mapping-standard">${m.standard ? this.escapeHtml(m.standard.standardNumberDated) : 'Unknown Standard'}</span>
-                        ${m.relationship ? `<span class="mapping-relationship">${this.escapeHtml(m.relationship)}</span>` : ''}
-                        <span class="mapping-direction" title="${m.direction === 'target' ? 'This code maps TO this' : 'This code maps FROM this'}">${m.direction === 'target' ? '?' : '?'}</span>
-                    </div>
-                    <div class="mapping-code">${this.escapeHtml(m.code.code)}</div>
-                    <div class="mapping-name">${this.escapeHtml(m.code.name)}</div>
-                </div>
-            `).join('');
+            let html = '';
+            for (const [stdName, stdMappings] of Object.entries(groupedByStandard)) {
+                html += `<div class="mapping-group">
+                    <div class="mapping-group-header">${this.escapeHtml(stdName)}</div>`;
+                for (const m of stdMappings) {
+                    html += `
+                    <div class="mapping-card mapping-card-clickable" 
+                         data-code-id="${m.code.classificationCodeID}"
+                         data-code-value="${this.escapeHtml(m.code.code)}"
+                         data-code-name="${this.escapeHtml(m.code.name)}"
+                         data-standard-name="${this.escapeHtml(m.standard?.standardNumberDated || 'Unknown')}"
+                         title="Click to explore mappings for ${this.escapeHtml(m.code.code)}">
+                        <div class="mapping-header">
+                            ${m.relationship ? `<span class="mapping-relationship">${this.escapeHtml(m.relationship)}</span>` : ''}
+                            <span class="mapping-direction" title="${m.direction === 'target' ? 'This code maps TO this' : 'This code maps FROM this'}">${m.direction === 'target' ? '→' : '←'}</span>
+                        </div>
+                        <div class="mapping-code">${this.escapeHtml(m.code.code)}</div>
+                        <div class="mapping-name">${this.escapeHtml(m.code.name)}</div>
+                        <div class="mapping-drilldown-hint">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                                <polyline points="9 18 15 12 9 6"/>
+                            </svg>
+                            Click to explore
+                        </div>
+                    </div>`;
+                }
+                html += `</div>`;
+            }
+
+            mappingsContainer.innerHTML = html;
+
+            // Attach click handlers via event delegation
+            mappingsContainer.querySelectorAll('.mapping-card-clickable').forEach(card => {
+                card.addEventListener('click', () => {
+                    const codeId = parseInt(card.dataset.codeId);
+                    const codeValue = card.dataset.codeValue;
+                    const codeName = card.dataset.codeName;
+                    const standardName = card.dataset.standardName;
+                    this.navigateToMappedCode(codeId, codeValue, codeName, standardName);
+                });
+            });
 
         } catch (error) {
             console.error('Error loading mappings:', error);
@@ -2275,6 +2446,405 @@ const app = {
             }
         };
         input.click();
+    },
+
+    // ==========================================
+    // IFC ENRICHMENT FUNCTIONS
+    // ==========================================
+
+    currentIfcFile: null,
+    ifcAnalysisResult: null,
+
+    // Initialize IFC enrichment section
+    initIfcEnrichment() {
+        const fileInput = document.getElementById('ifc-file-input');
+        const uploadArea = document.getElementById('ifc-upload-area');
+        
+        // File input change handler
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                this.handleIfcFileUpload(file);
+            }
+        });
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.ifc')) {
+                this.handleIfcFileUpload(file);
+            } else {
+                this.showToast('Please upload an IFC file (.ifc)', 'error');
+            }
+        });
+
+        // Standard selection change
+        const standardSelect = document.getElementById('enrichment-standard');
+        if (standardSelect) {
+            standardSelect.addEventListener('change', () => {
+                this.showMappingPreview();
+            });
+        }
+    },
+
+    // Handle IFC file upload
+    async handleIfcFileUpload(file) {
+        if (!file.name.endsWith('.ifc')) {
+            this.showToast('Please select an IFC file (.ifc)', 'error');
+            return;
+        }
+
+        this.currentIfcFile = file;
+
+        // Show file info
+        const fileInfo = document.getElementById('ifc-file-info');
+        fileInfo.innerHTML = `
+            <div class="file-details">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <div style="flex: 1;">
+                    <strong>${file.name}</strong>
+                    <small>${this.formatFileSize(file.size)}</small>
+                </div>
+                <button onclick="app.viewIfcFile()" class="btn btn-secondary" style="padding: 0.5rem 1rem; margin-right: 0.5rem;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    View in 3D
+                </button>
+                <button onclick="app.removeIfcFile()" class="btn-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+        `;
+        fileInfo.classList.remove('hidden');
+
+        // Analyze the file
+        await this.analyzeIfcFile(file);
+    },
+
+    // Remove IFC file
+    removeIfcFile() {
+        this.currentIfcFile = null;
+        this.ifcAnalysisResult = null;
+        document.getElementById('ifc-file-input').value = '';
+        document.getElementById('ifc-file-info').classList.add('hidden');
+        document.getElementById('enrichment-step-2').classList.add('hidden');
+        document.getElementById('enrichment-step-3').classList.add('hidden');
+        document.getElementById('enrichment-step-4').classList.add('hidden');
+    },
+
+    // View IFC file in 3D viewer
+    viewIfcFile() {
+        if (!this.currentIfcFile) {
+            this.showToast('No IFC file loaded', 'error');
+            return;
+        }
+
+        // Store file in sessionStorage to pass to viewer
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            sessionStorage.setItem('ifcFileData', e.target.result);
+            sessionStorage.setItem('ifcFileName', this.currentIfcFile.name);
+            // Open the basic viewer which now supports loading files from sessionStorage
+            window.open('/ifc-viewer-basic.html', '_blank');
+        };
+        reader.readAsDataURL(this.currentIfcFile);
+    },
+
+    // Analyze IFC file
+    async analyzeIfcFile(file) {
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const response = await fetch('/api/IfcEnrichment/analyze', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${this.token}`
+                },
+                body: formData
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.message || 'Failed to analyze IFC file');
+            }
+
+            const data = await response.json();
+            this.ifcAnalysisResult = data.analysis;
+
+            // Display analysis results
+            this.displayAnalysisResults(data.analysis);
+
+            // Populate standards dropdown
+            this.populateEnrichmentStandards(data.availableStandards);
+
+            // Show next steps
+            document.getElementById('enrichment-step-2').classList.remove('hidden');
+            document.getElementById('enrichment-step-3').classList.remove('hidden');
+            document.getElementById('enrichment-step-4').classList.remove('hidden');
+
+        } catch (error) {
+            console.error('Error analyzing IFC file:', error);
+            this.showToast('Error analyzing IFC file: ' + error.message, 'error');
+        }
+    },
+
+    // Display analysis results
+    displayAnalysisResults(analysis) {
+        const resultsDiv = document.getElementById('ifc-analysis-results');
+        
+        let html = `
+            <div class="analysis-summary">
+                <div class="stat-item">
+                    <span class="stat-label">Total Entities:</span>
+                    <span class="stat-value">${analysis.totalEntities}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Already Classified:</span>
+                    <span class="stat-value">${analysis.entitiesWithClassification}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Ready to Enrich:</span>
+                    <span class="stat-value">${analysis.entitiesWithoutClassification}</span>
+                </div>
+            </div>
+            
+            <h5>Entity Types Found:</h5>
+            <div class="entity-types">
+        `;
+
+        // Sort entity counts by count (descending)
+        const sortedEntities = Object.entries(analysis.entityCounts)
+            .sort((a, b) => b[1] - a[1]);
+
+        for (const [entityType, count] of sortedEntities) {
+            html += `
+                <div class="entity-type-item">
+                    <span class="entity-name">${entityType}</span>
+                    <span class="entity-count">${count}</span>
+                </div>
+            `;
+        }
+
+        html += `</div>`;
+        resultsDiv.innerHTML = html;
+    },
+
+    // Populate enrichment standards dropdown
+    populateEnrichmentStandards(standards) {
+        const select = document.getElementById('enrichment-standard');
+        select.innerHTML = '<option value="">Select standard...</option>';
+        
+        for (const standard of standards) {
+            const option = document.createElement('option');
+            option.value = standard.standardID;
+            option.textContent = `${standard.standardNumber} - ${standard.name}`;
+            select.appendChild(option);
+        }
+    },
+
+    // Show mapping preview
+    async showMappingPreview() {
+        const standardId = document.getElementById('enrichment-standard').value;
+        if (!standardId) {
+            document.getElementById('mapping-preview').classList.add('hidden');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/IfcEnrichment/preview/${standardId}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${this.token}`
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to load mapping preview');
+            }
+
+            const data = await response.json();
+            this.displayMappingPreview(data);
+
+        } catch (error) {
+            console.error('Error loading mapping preview:', error);
+            this.showToast('Error loading mapping preview: ' + error.message, 'error');
+        }
+    },
+
+    // Display mapping preview
+    displayMappingPreview(data) {
+        const previewDiv = document.getElementById('mapping-preview');
+        
+        let html = `
+            <h5>Mapping Preview: ${data.targetStandard.name}</h5>
+            <p>Available mappings from IFC to ${data.targetStandard.standardNumber}</p>
+            <div class="mapping-list">
+        `;
+
+        if (data.mappings.length === 0) {
+            html += `
+                <div class="empty-state">
+                    <p>⚠️ No mappings available for this standard.</p>
+                    <p>Please create crosswalks in Database Admin → Relationship Builder</p>
+                </div>
+            `;
+        } else {
+            for (const mapping of data.mappings) {
+                html += `
+                    <div class="mapping-item">
+                        <span class="ifc-entity">${mapping.ifcEntity}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                            <polyline points="12 5 19 12 12 19"/>
+                        </svg>
+                        <span class="target-code">${mapping.targetCode}</span>
+                        <span class="target-name">${mapping.targetName}</span>
+                    </div>
+                `;
+            }
+        }
+
+        html += `
+            </div>
+            <div class="mapping-stats">
+                <strong>${data.totalMappings}</strong> IFC entities can be enriched with ${data.targetStandard.name}
+            </div>
+        `;
+
+        previewDiv.innerHTML = html;
+        previewDiv.classList.remove('hidden');
+    },
+
+    // Enrich IFC file
+    async enrichIfc() {
+        if (!this.currentIfcFile) {
+            this.showToast('Please upload an IFC file first', 'error');
+            return;
+        }
+
+        const standardId = document.getElementById('enrichment-standard').value;
+        if (!standardId) {
+            this.showToast('Please select a classification standard', 'error');
+            return;
+        }
+
+        const overwrite = document.getElementById('enrichment-overwrite').checked;
+
+        try {
+            // Show progress
+            const progressDiv = document.getElementById('enrichment-progress');
+            progressDiv.innerHTML = `
+                <div class="progress-message">
+                    <div class="spinner"></div>
+                    <p>Enriching IFC file...</p>
+                </div>
+            `;
+            progressDiv.classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('file', this.currentIfcFile);
+            formData.append('targetStandardId', standardId);
+            formData.append('overwriteExisting', overwrite);
+
+            const response = await fetch('/api/IfcEnrichment/enrich/download', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${this.token}`
+                },
+                body: formData
+            });
+
+            progressDiv.classList.add('hidden');
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.message || 'Failed to enrich IFC file');
+            }
+
+            // Download the enriched file
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            // Get filename from Content-Disposition header or generate one
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = 'enriched.ifc';
+            if (contentDisposition) {
+                const match = contentDisposition.match(/filename="?([^"]+)"?/);
+                if (match) filename = match[1];
+            } else {
+                const originalName = this.currentIfcFile.name.replace('.ifc', '');
+                filename = `${originalName}_enriched.ifc`;
+            }
+            
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            // Show success message
+            const resultDiv = document.getElementById('enrichment-result');
+            resultDiv.innerHTML = `
+                <div class="success-message">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="48" height="48">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <h4>Enrichment Complete!</h4>
+                    <p>Your IFC file has been enriched with classification codes.</p>
+                    <p><strong>Downloaded:</strong> ${filename}</p>
+                </div>
+            `;
+            resultDiv.classList.remove('hidden');
+
+            this.showToast('IFC file enriched successfully!', 'success');
+            this.addRecentActivity('enrich', `Enriched ${this.currentIfcFile.name}`);
+
+        } catch (error) {
+            console.error('Error enriching IFC file:', error);
+            document.getElementById('enrichment-progress').classList.add('hidden');
+            this.showToast('Error enriching IFC file: ' + error.message, 'error');
+        }
+    },
+
+    // Reset enrichment workflow
+    resetEnrichment() {
+        this.removeIfcFile();
+        document.getElementById('enrichment-standard').value = '';
+        document.getElementById('enrichment-overwrite').checked = false;
+        document.getElementById('enrichment-result').classList.add('hidden');
+        document.getElementById('mapping-preview').classList.add('hidden');
+    },
+
+    // Format file size
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
     }
 
 };

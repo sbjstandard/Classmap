@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/item-mappings.css">
     <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/ifc-enrichment.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -166,6 +167,15 @@
                         </svg>
                         <span>Code Mapper</span>
                     </a>
+                    <a href="#" class="nav-item" data-section="ifc-enrichment">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <path d="M12 18v-6"/>
+                            <path d="M9 15l3-3 3 3"/>
+                        </svg>
+                        <span>IFC Enrichment</span>
+                    </a>
                     <a href="#" class="nav-item" data-section="admin">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
@@ -301,7 +311,7 @@
                         <div id="coverage-panel" class="panel hidden">
                             <div class="panel-header">
                                 <h3>Mapping Coverage</h3>
-                                <button class="btn-close" onclick="document.getElementById('coverage-panel').classList.add('hidden')">?</button>
+                                <button class="btn-close" onclick="document.getElementById('coverage-panel').classList.add('hidden')">×</button>
                             </div>
                             <div class="panel-body">
                                 <div id="coverage-summary" class="coverage-summary"></div>
@@ -313,7 +323,7 @@
                         <div id="activity-panel" class="panel hidden">
                             <div class="panel-header">
                                 <h3>Recent Activity</h3>
-                                <button class="btn-close" onclick="document.getElementById('activity-panel').classList.add('hidden')">?</button>
+                                <button class="btn-close" onclick="document.getElementById('activity-panel').classList.add('hidden')">×</button>
                             </div>
                             <div class="panel-body">
                                 <div id="activity-list" class="activity-list"></div>
@@ -499,6 +509,8 @@
                                     <input type="text" id="browser-search" placeholder="Filter codes..." oninput="app.filterBrowserCodes()">
                                 </div>
                             </div>
+                            <!-- Breadcrumb Trail -->
+                            <div id="browser-breadcrumb" class="browser-breadcrumb hidden"></div>
                             <div class="browser-layout">
                                 <!-- Left Panel: Code List -->
                                 <div class="browser-panel browser-list">
@@ -517,7 +529,7 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Right Panel: Mappings -->
+                                <!-- Right Panel: Mappings (clickable for drill-down) -->
                                 <div class="browser-panel browser-mappings">
                                     <div class="panel-header">
                                         <h4>Mapped Classifications</h4>
@@ -541,8 +553,8 @@
                     <section id="translator-section" class="content-section hidden">
                         <div class="translator-container">
                             <div class="translator-intro">
-                                <h3>???? Norwegian ? International Classification Translator</h3>
-                                <p>Translate your Norwegian classification codes (NS 3451, TFM, etc.) to international standards (OmniClass, Uniclass, IFC) in one click.</p>
+                                <h3>Norwegian ↔ International Classification Translator</h3>
+                                <p>Translate your Norwegian classification codes (NS 3451, NS 3420, etc.) to international standards (IFC, IEC 81346-2, ISO 16739-1) in one click.</p>
                             </div>
                             
                             <div class="translator-input-section">
@@ -701,6 +713,90 @@
                                         <span id="result-description" class="result-value"></span>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- IFC Enrichment Section -->
+                    <section id="ifc-enrichment-section" class="content-section hidden">
+                        <div class="enrichment-container">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                <div>
+                                    <h3>🔌 IFC File Enrichment</h3>
+                                    <p class="enrichment-description">Upload an IFC file and automatically add classification codes from your chosen standard (RDS, OmniClass, Uniclass, etc.)</p>
+                                </div>
+                                <a href="/ifc-viewer.html" target="_blank" class="btn btn-secondary" style="text-decoration: none;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    Open IFC Viewer
+                                </a>
+                            </div>
+                            
+                            <!-- Step 1: Upload IFC -->
+                            <div class="enrichment-step" id="enrichment-step-1">
+                                <h4>Step 1: Upload IFC File</h4>
+                                <div class="upload-area" id="ifc-upload-area">
+                                    <input type="file" id="ifc-file-input" accept=".ifc" style="display: none;">
+                                    <div class="upload-prompt" onclick="document.getElementById('ifc-file-input').click()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="48" height="48">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                            <polyline points="14 2 14 8 20 8"/>
+                                            <path d="M12 18v-6"/>
+                                            <path d="M9 15l3-3 3 3"/>
+                                        </svg>
+                                        <p>Click to select IFC file or drag & drop here</p>
+                                        <small>.ifc files only</small>
+                                    </div>
+                                </div>
+                                <div id="ifc-file-info" class="file-info hidden"></div>
+                            </div>
+
+                            <!-- Step 2: Analysis Results -->
+                            <div class="enrichment-step hidden" id="enrichment-step-2">
+                                <h4>Step 2: Analysis Results</h4>
+                                <div id="ifc-analysis-results" class="analysis-results"></div>
+                            </div>
+
+                            <!-- Step 3: Choose Standard -->
+                            <div class="enrichment-step hidden" id="enrichment-step-3">
+                                <h4>Step 3: Choose Classification Standard</h4>
+                                <div class="form-group">
+                                    <label for="enrichment-standard">Target Standard</label>
+                                    <select id="enrichment-standard">
+                                        <option value="">Select standard...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>
+                                        <input type="checkbox" id="enrichment-overwrite">
+                                        Overwrite existing classifications
+                                    </label>
+                                </div>
+                                <div id="mapping-preview" class="mapping-preview hidden"></div>
+                            </div>
+
+                            <!-- Step 4: Enrich & Download -->
+                            <div class="enrichment-step hidden" id="enrichment-step-4">
+                                <h4>Step 4: Enrich IFC File</h4>
+                                <div class="enrichment-actions">
+                                    <button class="btn btn-primary" onclick="app.enrichIfc()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="20 6 9 17 4 12"/>
+                                        </svg>
+                                        Enrich IFC File
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="app.resetEnrichment()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                                            <path d="M3 3v5h5"/>
+                                        </svg>
+                                        Start Over
+                                    </button>
+                                </div>
+                                <div id="enrichment-progress" class="enrichment-progress hidden"></div>
+                                <div id="enrichment-result" class="enrichment-result hidden"></div>
                             </div>
                         </div>
                     </section>

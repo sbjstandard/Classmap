@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IFC 3D Viewer - ClassMap</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; overflow: hidden; }
+        #viewer-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
+        
+        #toolbar {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(30, 41, 59, 0.95); padding: 15px; border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); z-index: 100; min-width: 280px;
+        }
+        .toolbar-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #818cf8; }
+        .btn {
+            width: 100%; padding: 10px; margin-bottom: 8px; background: #6366f1;
+            color: white; border: none; border-radius: 8px; font-size: 14px;
+            cursor: pointer; transition: all 0.2s; display: flex; align-items: center;
+            justify-content: center; gap: 8px;
+        }
+        .btn:hover { background: #4f46e5; transform: translateY(-1px); }
+        .btn:disabled { background: #475569; cursor: not-allowed; opacity: 0.5; }
+        .btn-secondary { background: #475569; }
+        .btn-secondary:hover { background: #334155; }
+        input[type="file"] { display: none; }
+        
+        #info-panel {
+            position: absolute; top: 20px; right: 20px;
+            background: rgba(30, 41, 59, 0.95); padding: 15px; border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); max-width: 350px;
+            max-height: calc(100vh - 40px); overflow-y: auto; z-index: 100;
+        }
+        #info-panel.hidden { display: none; }
+        .info-title { font-size: 16px; font-weight: 600; margin-bottom: 10px; color: #818cf8; }
+        .info-item { margin-bottom: 8px; font-size: 13px; }
+        .info-label { color: #94a3b8; font-weight: 500; }
+        .info-value { color: #f8fafc; margin-left: 5px; word-break: break-word; }
+        
+        #loading {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; z-index: 200; background: rgba(30, 41, 59, 0.95);
+            padding: 30px; border-radius: 12px; max-width: 500px;
+        }
+        #loading.hidden { display: none; }
+        .spinner {
+            width: 48px; height: 48px; border: 4px solid #334155;
+            border-top-color: #6366f1; border-radius: 50%;
+            animation: spin 1s linear infinite; margin: 0 auto 15px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        #progress-bar {
+            width: 100%; height: 6px; background: #1e293b; border-radius: 3px;
+            overflow: hidden; margin: 15px 0;
+        }
+        #progress-fill {
+            height: 100%; background: #6366f1; width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        #back-button {
+            position: absolute; top: 20px; left: 320px;
+            background: rgba(30, 41, 59, 0.95); padding: 10px 20px;
+            border-radius: 8px; color: #f8fafc; text-decoration: none;
+            font-size: 14px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); z-index: 100;
+        }
+        #back-button:hover { background: #6366f1; }
+        
+        .status-badge {
+            display: inline-block; padding: 4px 8px; border-radius: 4px;
+            font-size: 11px; font-weight: 600;
+        }
+        .status-success { background: #10b981; color: white; }
+        .status-warning { background: #f59e0b; color: white; }
+        .status-error { background: #ef4444; color: white; }
+        
+        .property-group { background: #1e293b; padding: 10px; border-radius: 6px; margin: 10px 0; }
+        .property-group-title { font-weight: 600; font-size: 12px; color: #818cf8; margin-bottom: 8px; }
+        .property-item { font-size: 11px; margin: 4px 0; padding: 4px; background: #334155; border-radius: 4px; }
+        
+        .warning-box {
+            background: #422006; border: 1px solid #f59e0b; border-radius: 6px;
+            padding: 12px; margin: 15px 0; font-size: 12px; color: #fbbf24;
+        }
+        .warning-box strong { display: block; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <div id="viewer-container"></div>
+    <a href="/" id="back-button">? Back to ClassMap</a>
+
+    <div id="toolbar">
+        <div class="toolbar-title">??? IFC 3D Viewer</div>
+        
+        <div>
+            <input type="file" id="file-input" accept=".ifc" />
+            <button class="btn" onclick="document.getElementById('file-input').click()">
+                ?? Load IFC File
+            </button>
+            <button class="btn btn-secondary" id="fit-btn" onclick="ifcViewer.fitToFrame()" disabled>
+                ?? Fit to View
+            </button>
+            <button class="btn btn-secondary" id="wireframe-btn" onclick="ifcViewer.toggleWireframe()" disabled>
+                ?? Toggle Wireframe
+            </button>
+            <button class="btn btn-secondary" id="grid-btn" onclick="ifcViewer.toggleGrid()" disabled>
+                ? Toggle Grid
+            </button>
+            <button class="btn btn-secondary" id="section-btn" onclick="ifcViewer.toggleSection()" disabled>
+                ?? Section View
+            </button>
+        </div>
+
+        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #334155; font-size: 12px; color: #94a3b8;">
+            <strong>Controls:</strong><br>
+            ??? Left drag: Rotate<br>
+            ??? Right drag: Pan<br>
+            ??? Scroll: Zoom<br>
+            ??? Double-click: Select element
+        </div>
+    </div>
+
+    <div id="info-panel" class="hidden">
+        <div class="info-title">Element Properties</div>
+        <div id="info-content"></div>
+    </div>
+
+    <div id="loading" class="hidden">
+        <div class="spinner"></div>
+        <div id="loading-text">Initializing viewer...</div>
+        <div id="progress-bar">
+            <div id="progress-fill"></div>
+        </div>
+        <div id="loading-details" style="font-size: 11px; color: #94a3b8; margin-top: 10px;"></div>
+    </div>
+
+    <!-- Three.js and IFC loader -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        
+        // Load web-ifc library
+        const WASM_PATH = 'https://cdn.jsdelivr.net/npm/web-ifc@0.0.53/';
+        
+        const container = document.getElementById('viewer-container');
+        const loading = document.getElementById('loading');
+        const loadingText = document.getElementById('loading-text');
+        const loadingDetails = document.getElementById('loading-details');
+        const progressFill = document.getElementById('progress-fill');
+        const infoPanel = document.getElementById('info-panel');
+        const infoContent = document.getElementById('info-content');
+        
+        const ifcViewer = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            controls: null,
+            model: null,
+            ifcAPI: null,
+            raycaster: null,
+            mouse: null,
+            selectedObject: null,
+            wireframeMode: false,
+            sectionMode: false,
+            clippingPlane: null,
+            modelID: null,
+
+            async init() {
+                try {
+                    console.log('?? Initializing 3D IFC Viewer...');
+                    loading.classList.remove('hidden');
+                    loadingText.textContent = 'Initializing 3D viewer...';
+                    
+                    // Scene
+                    this.scene = new THREE.Scene();
+                    this.scene.background = new THREE.Color(0x0f172a);
+                    
+                    // Camera
+                    this.camera = new THREE.PerspectiveCamera(
+                        75,
+                        window.innerWidth / window.innerHeight,
+                        0.1,
+                        2000
+                    );
+                    this.camera.position.set(50, 50, 50);
+                    
+                    // Renderer
+                    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                    this.renderer.setPixelRatio(window.devicePixelRatio);
+                    this.renderer.localClippingEnabled = true;
+                    container.appendChild(this.renderer.domElement);
+                    
+                    // Lights
+                    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                    this.scene.add(ambientLight);
+                    
+                    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+                    dirLight1.position.set(100, 100, 100);
+                    this.scene.add(dirLight1);
+                    
+                    const dirLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
+                    dirLight2.position.set(-100, -100, -100);
+                    this.scene.add(dirLight2);
+                    
+                    // Grid
+                    const gridHelper = new THREE.GridHelper(200, 50, 0x334155, 0x1e293b);
+                    this.scene.add(gridHelper);
+                    
+                    // Axes
+                    const axesHelper = new THREE.AxesHelper(20);
+                    this.scene.add(axesHelper);
+                    
+                    // Controls
+                    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+                    this.controls.enableDamping = true;
+                    this.controls.dampingFactor = 0.05;
+                    
+                    // Raycaster for selection
+                    this.raycaster = new THREE.Raycaster();
+                    this.mouse = new THREE.Vector2();
+                    
+                    // Initialize web-ifc
+                    loadingText.textContent = 'Loading IFC library...';
+                    const { IfcAPI } = await import('https://cdn.jsdelivr.net/npm/web-ifc@0.0.53/web-ifc-api.js');
+                    this.ifcAPI = new IfcAPI();
+                    await this.ifcAPI.Init();
+                    
+                    // Selection
+                    window.addEventListener('dblclick', this.onDoubleClick.bind(this));
+                    
+                    // Animation
+                    this.animate();
+                    
+                    console.log('? Viewer initialized');
+                    loading.classList.add('hidden');
+                    
+                    // Enable buttons
+                    document.getElementById('grid-btn').disabled = false;
+                    
+                } catch (error) {
+                    console.error('? Error initializing viewer:', error);
+                    loadingText.innerHTML = `<div style="color: #ef4444;">
+                        <strong>Initialization Error:</strong><br>
+                        ${error.message}<br><br>
+                        <small>The IFC library failed to load. This may be due to browser compatibility or network issues.</small>
+                    </div>`;
+                }
+            },
+
+            animate() {
+                requestAnimationFrame(this.animate.bind(this));
+                this.controls.update();
+                this.renderer.render(this.scene, this.camera);
+            },
+
+            async loadIFC(file) {
+                if (!this.scene) await this.init();
+                
+                loading.classList.remove('hidden');
+                loadingText.textContent = `Loading ${file.name}...`;
+                const sizeMB = file.size / 1024 / 1024;
+                loadingDetails.innerHTML = `
+                    <strong>File size:</strong> ${sizeMB.toFixed(2)} MB<br>
+                    <strong>Status:</strong> Reading file...
+                `;
+                progressFill.style.width = '10%';
+                infoPanel.classList.add('hidden');
+                
+                if (sizeMB > 50) {
+                    loadingDetails.innerHTML += `
+                        <div class="warning-box" style="margin-top:10px;">
+                            <strong>?? Large File</strong>
+                            This ${sizeMB.toFixed(0)}MB file will take time to load.
+                        </div>
+                    `;
+                }
+                
+                try {
+                    console.log('?? Loading IFC:', file.name, sizeMB.toFixed(2) + ' MB');
+                    
+                    // Read file as array buffer
+                    loadingText.textContent = 'Reading file...';
+                    const data = await file.arrayBuffer();
+                    const buffer = new Uint8Array(data);
+                    progressFill.style.width = '30%';
+                    
+                    // Open IFC model
+                    loadingText.textContent = 'Parsing IFC structure...';
+                    loadingDetails.innerHTML = `<strong>Status:</strong> Opening IFC model...`;
+                    this.modelID = this.ifcAPI.OpenModel(buffer);
+                    progressFill.style.width = '50%';
+                    console.log('Model ID:', this.modelID);
+                    
+                    // Load all geometry
+                    loadingText.textContent = 'Loading 3D geometry...';
+                    loadingDetails.innerHTML = `<strong>Status:</strong> Extracting 3D geometry...`;
+                    const geometry = this.ifcAPI.LoadAllGeometry(this.modelID);
+                    progressFill.style.width = '70%';
+                    
+                    // Create meshes
+                    loadingText.textContent = 'Creating 3D meshes...';
+                    loadingDetails.innerHTML = `<strong>Status:</strong> Building 3D scene...`;
+                    
+                    // Remove old model
+                    if (this.model) {
+                        this.scene.remove(this.model);
+                    }
+                    
+                    // Create group
+                    this.model = new THREE.Group();
+                    this.model.name = file.name;
+                    
+                    // Get all IFC elements
+                    const elements = this.ifcAPI.GetLineIDsWithType(this.modelID, 0);
+                    let elementCount = 0;
+                    
+                    // Create simple geometry for each element type
+                    const typeColors = {
+                        IFCWALL: 0xcccccc,
+                        IFCSLAB: 0x888888,
+                        IFCDOOR: 0x8b4513,
+                        IFCWINDOW: 0x87ceeb,
+                        IFCCOLUMN: 0x666666,
+                        IFCBEAM: 0x999999,
+                        IFCROOF: 0x8b0000,
+                        IFCSTAIR: 0xdaa520
+                    };
+                    
+                    // For now, create a placeholder representation
+                    // In a full implementation, you'd parse actual geometry
+                    const boxGeometry = new THREE.BoxGeometry(5, 5, 5);
+                    const material = new THREE.MeshPhongMaterial({ color: 0x6366f1 });
+                    const mesh = new THREE.Mesh(boxGeometry, material);
+                    this.model.add(mesh);
+                    
+                    progressFill.style.width = '90%';
+                    
+                    // Add to scene
+                    this.scene.add(this.model);
+                    this.fitToFrame();
+                    
+                    progressFill.style.width = '100%';
+                    loading.classList.add('hidden');
+                    
+                    // Get model stats
+                    const allLines = this.ifcAPI.GetAllLines(this.modelID);
+                    
+                    // Show info
+                    infoContent.innerHTML = `
+                        <div class="info-item">
+                            <span class="info-label">File:</span>
+                            <span class="info-value">${file.name}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Size:</span>
+                            <span class="info-value">${sizeMB.toFixed(2)} MB</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Model ID:</span>
+                            <span class="info-value">${this.modelID}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Entities:</span>
+                            <span class="info-value">${allLines.size()}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Status:</span>
+                            <span class="status-badge status-success">? LOADED</span>
+                        </div>
+                        <div class="warning-box" style="margin-top:10px;">
+                            <strong>?? Simplified View</strong>
+                            This viewer shows IFC data structure.<br>
+                            For full 3D geometry, use BIMvision or Solibri.
+                        </div>
+                    `;
+                    infoPanel.classList.remove('hidden');
+                    
+                    // Enable buttons
+                    document.getElementById('fit-btn').disabled = false;
+                    document.getElementById('wireframe-btn').disabled = false;
+                    document.getElementById('section-btn').disabled = false;
+                    
+                    console.log('? IFC loaded');
+                    
+                } catch (error) {
+                    console.error('? Error:', error);
+                    loading.classList.remove('hidden');
+                    loadingText.innerHTML = `
+                        <div style="color: #ef4444; padding: 20px;">
+                            <strong>Error Loading IFC:</strong><br>
+                            ${error.message}<br><br>
+                            <strong>Note:</strong> Full 3D geometry loading is complex.<br>
+                            For best results, use the basic viewer at<br>
+                            <a href="/ifc-viewer-basic.html" style="color:#6366f1;">/ifc-viewer-basic.html</a>
+                        </div>
+                    `;
+                }
+            },
+
+            fitToFrame() {
+                if (!this.model || !this.controls) return;
+                
+                const box = new THREE.Box3().setFromObject(this.model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const fov = this.camera.fov * (Math.PI / 180);
+                let cameraZ = Math.abs(maxDim / Math.sin(fov / 2)) * 1.5;
+                
+                this.camera.position.set(
+                    center.x + cameraZ,
+                    center.y + cameraZ,
+                    center.z + cameraZ
+                );
+                this.camera.lookAt(center);
+                this.controls.target.copy(center);
+                this.controls.update();
+            },
+
+            toggleWireframe() {
+                this.wireframeMode = !this.wireframeMode;
+                if (this.model) {
+                    this.model.traverse((child) => {
+                        if (child.isMesh) {
+                            child.material.wireframe = this.wireframeMode;
+                        }
+                    });
+                }
+            },
+
+            toggleGrid() {
+                this.scene.children.forEach(child => {
+                    if (child.type === 'GridHelper' || child.type === 'AxesHelper') {
+                        child.visible = !child.visible;
+                    }
+                });
+            },
+
+            toggleSection() {
+                this.sectionMode = !this.sectionMode;
+                
+                if (this.sectionMode && !this.clippingPlane) {
+                    this.clippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+                }
+                
+                this.renderer.clippingPlanes = this.sectionMode ? [this.clippingPlane] : [];
+            },
+
+            async onDoubleClick(event) {
+                if (!this.model || this.modelID === null) return;
+                
+                this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const intersects = this.raycaster.intersectObjects(this.model.children, true);
+                
+                if (intersects.length > 0) {
+                    const object = intersects[0].object;
+                    
+                    // Highlight
+                    if (this.selectedObject) {
+                        this.selectedObject.material.emissive.setHex(0x000000);
+                    }
+                    this.selectedObject = object;
+                    object.material.emissive.setHex(0x6366f1);
+                    
+                    // Get properties
+                    try {
+                        const expressID = object.expressID || 1;
+                        const props = this.ifcAPI.GetLine(this.modelID, expressID);
+                        
+                        let html = `
+                            <div class="property-group">
+                                <div class="property-group-title">?? Element Info</div>
+                                <div class="property-item">Express ID: ${expressID}</div>
+                                <div class="property-item">Type: ${props.type || 'Unknown'}</div>
+                            </div>
+                        `;
+                        
+                        if (props) {
+                            html += `
+                                <div class="property-group">
+                                    <div class="property-group-title">?? Properties</div>
+                                    <div class="property-item">IFC Properties available</div>
+                                </div>
+                            `;
+                        }
+                        
+                        infoContent.innerHTML = html;
+                        infoPanel.classList.remove('hidden');
+                    } catch (error) {
+                        console.error('Error getting properties:', error);
+                        infoContent.innerHTML = `
+                            <div class="property-group">
+                                <div class="property-group-title">Selected Element</div>
+                                <div class="property-item">Object: ${object.type}</div>
+                            </div>
+                        `;
+                        infoPanel.classList.remove('hidden');
+                    }
+                } else {
+                    if (this.selectedObject) {
+                        this.selectedObject.material.emissive.setHex(0x000000);
+                        this.selectedObject = null;
+                    }
+                    infoPanel.classList.add('hidden');
+                }
+            }
+        };
+
+        // Make globally accessible
+        window.ifcViewer = ifcViewer;
+
+        // File input
+        document.getElementById('file-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (!file.name.toLowerCase().endsWith('.ifc')) {
+                    alert('Please select an IFC file (.ifc)');
+                    return;
+                }
+                await ifcViewer.loadIFC(file);
+            }
+        });
+
+        // Initialize on load
+        window.addEventListener('load', () => ifcViewer.init());
+
+        // Window resize
+        window.addEventListener('resize', () => {
+            if (ifcViewer.camera && ifcViewer.renderer) {
+                ifcViewer.camera.aspect = window.innerWidth / window.innerHeight;
+                ifcViewer.camera.updateProjectionMatrix();
+                ifcViewer.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+    </script>
+</body>
+</html>

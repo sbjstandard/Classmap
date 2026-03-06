@@ -1,0 +1,16 @@
+Download web-ifc.wasm and place it in the web app root so the viewer can load it locally.
+
+Recommended: download a matching web-ifc release and save the file as `wwwroot/web-ifc.wasm`.
+
+PowerShell (Windows):
+
+  Invoke-WebRequest -Uri "https://unpkg.com/web-ifc@0.0.38/web-ifc.wasm" -OutFile "wwwroot\web-ifc.wasm"
+
+or using curl (Windows/macOS/Linux):
+
+  curl -L -o wwwroot/web-ifc.wasm https://unpkg.com/web-ifc@0.0.38/web-ifc.wasm
+
+Notes:
+- The HTML now prefers the local `/web-ifc.wasm`. Hosting the WASM locally avoids CORS and CDN issues and is recommended for production.
+- If you prefer the CDN fallback, no action is required; the viewer will try the CDN if local file is not present.
+- If you want me to add a specific web-ifc version, tell me which version and I will update the import and wasm URL accordingly.

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IFC Viewer - ClassMap (Simple)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            overflow: hidden;
+        }
+
+        #viewer-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #toolbar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(30, 41, 59, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            min-width: 250px;
+        }
+
+        .toolbar-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #818cf8;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #4f46e5;
+        }
+
+        .btn-secondary {
+            background: #475569;
+        }
+
+        .btn-secondary:hover {
+            background: #334155;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(30, 41, 59, 0.95);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            max-width: 300px;
+            z-index: 100;
+        }
+
+        #info-panel.hidden {
+            display: none;
+        }
+
+        .info-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #818cf8;
+        }
+
+        .info-item {
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .info-label {
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: #f8fafc;
+            margin-left: 5px;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 200;
+            background: rgba(30, 41, 59, 0.95);
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        #loading.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #334155;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #back-button {
+            position: absolute;
+            top: 20px;
+            left: 300px;
+            background: rgba(30, 41, 59, 0.95);
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: #f8fafc;
+            text-decoration: none;
+            font-size: 14px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+        }
+
+        #back-button:hover {
+            background: #6366f1;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .status-warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .status-error {
+            background: #ef4444;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="viewer-container"></div>
+
+    <a href="/" id="back-button">? Back to ClassMap</a>
+
+    <div id="toolbar">
+        <div class="toolbar-title">??? IFC Viewer (Simple)</div>
+        
+        <div>
+            <input type="file" id="file-input" accept=".ifc" />
+            <button class="btn" onclick="document.getElementById('file-input').click()">
+                ?? Load IFC File
+            </button>
+            <button class="btn btn-secondary" onclick="ifcViewer.fitToFrame()">
+                ?? Fit to View
+            </button>
+            <button class="btn btn-secondary" onclick="ifcViewer.toggleWireframe()">
+                ?? Toggle Wireframe
+            </button>
+            <button class="btn btn-secondary" onclick="ifcViewer.toggleGrid()">
+                ? Toggle Grid
+            </button>
+        </div>
+
+        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #334155; font-size: 12px; color: #94a3b8;">
+            <strong>Controls:</strong><br>
+            ??? Drag: Rotate<br>
+            ??? Scroll: Zoom<br>
+            ??? Double-click: Info
+        </div>
+    </div>
+
+    <div id="info-panel" class="hidden">
+        <div class="info-title">File Information</div>
+        <div id="info-content"></div>
+    </div>
+
+    <div id="loading" class="hidden">
+        <div class="spinner"></div>
+        <div id="loading-text">Loading...</div>
+    </div>
+
+    <!-- Three.js for 3D rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <!-- IFC.js library -->
+    <script type="module">
+        // Import IFC.js as ES module
+        import { IfcViewerAPI } from 'https://cdn.jsdelivr.net/npm/web-ifc-viewer@1.0.200/+esm';
+        
+        const container = document.getElementById('viewer-container');
+        const loading = document.getElementById('loading');
+        const loadingText = document.getElementById('loading-text');
+        const infoPanel = document.getElementById('info-panel');
+        const infoContent = document.getElementById('info-content');
+        
+        let currentModelId = null;
+        
+        // IFC Viewer using IFC.js
+        const ifcViewer = {
+            viewer: null,
+            wireframe: false,
+            gridVisible: true,
+
+            async init() {
+                try {
+                    console.log('Initializing IFC.js Viewer...');
+                    loadingText.textContent = 'Initializing viewer...';
+                    loading.classList.remove('hidden');
+                    
+                    // Create IFC.js viewer
+                    this.viewer = new IfcViewerAPI({ 
+                        container,
+                        backgroundColor: new THREE.Color(0.0588, 0.0902, 0.1647)
+                    });
+                    
+                    // Set up axes and grid
+                    await this.viewer.axes.setAxes();
+                    await this.viewer.grid.setGrid();
+                    
+                    // Set up selection
+                    window.addEventListener('dblclick', async (event) => {
+                        const result = await this.viewer.IFC.selector.pickIfcItem(true);
+                        if (result) {
+                            await this.showProperties(result);
+                        } else {
+                            infoPanel.classList.add('hidden');
+                        }
+                    });
+                    
+                    console.log('IFC.js Viewer initialized');
+                    loading.classList.add('hidden');
+                } catch (error) {
+                    console.error('Error initializing viewer:', error);
+                    loadingText.innerHTML = `<div style="color: #ef4444;">Error: ${error.message}<br><br>
+                        <small>Try refreshing the page or using a different browser.</small></div>`;
+                }
+            },
+
+
+            async loadIFC(file) {
+                if (!this.viewer) {
+                    await this.init();
+                }
+
+                loading.classList.remove('hidden');
+                loadingText.innerHTML = `
+                    <div class="spinner"></div>
+                    <div>Loading ${file.name}...</div>
+                    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">
+                        Size: ${(file.size / 1024 / 1024).toFixed(2)} MB<br>
+                        This may take a minute...
+                    </div>
+                `;
+                infoPanel.classList.add('hidden');
+
+                try {
+                    console.log('Loading IFC:', file.name, (file.size / 1024 / 1024).toFixed(2) + ' MB');
+                    
+                    // Load IFC file
+                    const model = await this.viewer.IFC.loadIfc(file, true);
+                    currentModelId = model.modelID;
+                    
+                    console.log('IFC loaded, model ID:', currentModelId);
+                    
+                    // Add shadows
+                    await this.viewer.shadowDropper.renderShadow(currentModelId);
+                    
+                    // Fit to view
+                    this.fitToFrame();
+                    
+                    // Get model info
+                    const allIDs = await this.viewer.IFC.loader.ifcManager.getAllItemsOfType(currentModelId, THREE.IFCPRODUCT, false);
+                    
+                    loading.classList.add('hidden');
+                    
+                    // Show success info
+                    infoContent.innerHTML = `
+                        <div class="info-item">
+                            <span class="info-label">File:</span>
+                            <span class="info-value">${file.name}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Size:</span>
+                            <span class="info-value">${(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Model ID:</span>
+                            <span class="info-value">${currentModelId}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Elements:</span>
+                            <span class="info-value">${allIDs.size || allIDs.length || 'N/A'}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Status:</span>
+                            <span class="status-badge status-success">? LOADED</span>
+                        </div>
+                        <div style="margin-top:10px;padding:10px;background:#1e293b;border-radius:6px;font-size:11px;">
+                            ? Using IFC.js - full geometry parsing active!
+                        </div>
+                    `;
+                    infoPanel.classList.remove('hidden');
+                    
+                    console.log('IFC file loaded successfully');
+                } catch (error) {
+                    console.error('Error loading IFC:', error);
+                    loading.classList.remove('hidden');
+                    loadingText.innerHTML = `
+                        <div style="color: #ef4444; padding: 20px;">
+                            <strong>Error loading IFC file:</strong><br>
+                            ${error.message}<br><br>
+                            <div style="font-size:11px;color:#94a3b8;">
+                                ${error.stack ? error.stack.split('\n')[0] : 'Unknown error'}
+                            </div>
+                        </div>
+                    `;
+                    setTimeout(() => loading.classList.add('hidden'), 5000);
+                }
+            },
+
+            async showProperties(result) {
+                try {
+                    const { modelID, id } = result;
+                    const props = await this.viewer.IFC.getProperties(modelID, id, true, false);
+                    
+                    let html = `
+                        <div class="info-item">
+                            <span class="info-label">IFC Type:</span>
+                            <span class="info-value">${props.type || 'Unknown'}</span>
+                        </div>
+                    `;
+                    
+                    if (props.GlobalId) {
+                        html += `
+                            <div class="info-item">
+                                <span class="info-label">GUID:</span>
+                                <span class="info-value" style="font-size:10px;">${props.GlobalId.value}</span>
+                            </div>
+                        `;
+                    }
+                    
+                    if (props.Name) {
+                        html += `
+                            <div class="info-item">
+                                <span class="info-label">Name:</span>
+                                <span class="info-value">${props.Name.value || 'Unnamed'}</span>
+                            </div>
+                        `;
+                    }
+                    
+                    if (props.Description) {
+                        html += `
+                            <div class="info-item">
+                                <span class="info-label">Description:</span>
+                                <span class="info-value">${props.Description.value}</span>
+                            </div>
+                        `;
+                    }
+                    
+                    html += `
+                        <div class="info-item">
+                            <span class="info-label">Express ID:</span>
+                            <span class="info-value">${id}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Model ID:</span>
+                            <span class="info-value">${modelID}</span>
+                        </div>
+                    `;
+                    
+                    infoContent.innerHTML = html;
+                    infoPanel.classList.remove('hidden');
+                } catch (error) {
+                    console.error('Error getting properties:', error);
+                }
+            },
+
+            fitToFrame() {
+                if (this.viewer && currentModelId !== null) {
+                    try {
+                        this.viewer.context.ifcCamera.cameraControls.fitToSphere(
+                            this.viewer.context.items.pickableIfcModels[0],
+                            true
+                        );
+                    } catch (error) {
+                        console.error('Error fitting to frame:', error);
+                    }
+                }
+            },
+
+            toggleWireframe() {
+                this.wireframe = !this.wireframe;
+                if (this.viewer && currentModelId !== null) {
+                    const model = this.viewer.context.items.pickableIfcModels[0];
+                    if (model) {
+                        model.material.wireframe = this.wireframe;
+                    }
+                }
+            },
+
+            toggleGrid() {
+                this.gridVisible = !this.gridVisible;
+                if (this.viewer) {
+                    if (this.gridVisible) {
+                        this.viewer.grid.setGrid();
+                    } else {
+                        this.viewer.grid.dispose();
+                    }
+                }
+            }
+        };
+
+        // Make ifcViewer globally accessible
+        window.ifcViewer = ifcViewer;
+
+        // File input handler
+        document.getElementById('file-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (!file.name.toLowerCase().endsWith('.ifc')) {
+                    alert('Please select an IFC file (.ifc)');
+                    return;
+                }
+                await ifcViewer.loadIFC(file);
+            }
+        });
+
+        // Initialize viewer on load
+        window.addEventListener('load', async () => {
+            await ifcViewer.init();
+            
+            // Check if file was passed from ClassMap
+            const fileData = sessionStorage.getItem('ifcFileData');
+            const fileName = sessionStorage.getItem('ifcFileName');
+            
+            if (fileData && fileName) {
+                try {
+                    const response = await fetch(fileData);
+                    const blob = await response.blob();
+                    const file = new File([blob], fileName, { type: 'application/ifc' });
+                    
+                    await ifcViewer.loadIFC(file);
+                    
+                    sessionStorage.removeItem('ifcFileData');
+                    sessionStorage.removeItem('ifcFileName');
+                } catch (error) {
+                    console.error('Error loading from session:', error);
+                }
+            }
+        });
+
+        // Window resize
+        window.addEventListener('resize', () => {
+            if (ifcViewer.viewer) {
+                ifcViewer.viewer.context.renderer.resize();
+            }
+        });
+    </script>
+</body>
+</html>

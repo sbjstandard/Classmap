@@ -686,6 +686,122 @@ body {
     outline: none;
 }
 
+/* Breadcrumb Trail */
+.browser-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
+    margin-bottom: 1rem;
+    overflow-x: auto;
+    flex-wrap: wrap;
+}
+
+.breadcrumb-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-dark);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+.breadcrumb-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--primary);
+}
+
+.breadcrumb-item.breadcrumb-current {
+    background: rgba(99, 102, 241, 0.15);
+    border-color: var(--primary);
+    color: var(--primary-light);
+}
+
+.breadcrumb-root {
+    color: var(--text-muted);
+}
+
+.breadcrumb-separator {
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.breadcrumb-standard {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.breadcrumb-code {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-weight: 600;
+    color: var(--primary-light);
+}
+
+.breadcrumb-current .breadcrumb-code {
+    color: var(--primary-light);
+}
+
+/* Mapping Groups */
+.mapping-group {
+    margin-bottom: 1rem;
+}
+
+.mapping-group:last-child {
+    margin-bottom: 0;
+}
+
+.mapping-group-header {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.25rem;
+}
+
+/* Clickable Mapping Cards */
+.mapping-card-clickable {
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+}
+
+.mapping-card-clickable:hover {
+    background: var(--bg-hover);
+    border-left-color: var(--primary);
+    transform: translateX(4px);
+}
+
+.mapping-drilldown-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    opacity: 0;
+    transition: var(--transition);
+}
+
+.mapping-card-clickable:hover .mapping-drilldown-hint {
+    opacity: 1;
+    color: var(--primary-light);
+}
+
 .browser-layout {
     display: grid;
     grid-template-columns: 1fr 1fr;

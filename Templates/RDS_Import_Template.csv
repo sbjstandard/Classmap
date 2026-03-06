@@ -1,0 +1,187 @@
+# RDS (ISO 81346) Bulk Import Template
+
+Use this file to import RDS codes into ClassMap.
+
+## Instructions
+
+1. Fill in the columns below with your RDS codes
+2. Save as CSV (comma-separated)
+3. Open ClassMap ? Database Admin ? Bulk Import
+4. Upload this file
+5. Confirm import
+
+## Standard Information
+
+- Standard Number: ISO 81346
+- Standard Name: RDS - Reference Designation System
+- Version: 2022
+
+## Template
+
+### Function Aspect Codes (=)
+
+Code,Name,Description
+=A,Air Treatment,Air conditioning, ventilation, heating systems
+=B,Building Services Control,Control and automation systems for building services
+=C,Cooling,Cooling and refrigeration systems
+=D,Water Distribution,Domestic and service water systems
+=E,Electrical Power,Electrical power distribution and supply
+=F,Fire Protection,Fire detection and suppression systems
+=G,Gas Distribution,Gas supply and distribution systems
+=H,Heating,Heating systems and heat distribution
+=J,Communication,Communication and data transmission
+=K,Compressed Air,Compressed air systems and pneumatic systems
+=L,Lighting,Lighting and illumination systems
+=M,Mechanical Services,General mechanical systems and equipment
+=N,Security,Security and access control systems
+=P,Plumbing,Plumbing and sanitary systems
+=R,Drainage,Drainage and wastewater systems
+=S,Sanitation,Sanitation and waste handling systems
+=T,Telecommunications,Telecommunications infrastructure
+=V,Vertical Transport,Elevators, escalators, lifts and hoists
+=W,Water Supply,Water supply and treatment systems
+=X,Central Systems,Central plant and distribution systems
+
+### Product Aspect Codes (-)
+
+Code,Name,Description
+-AHU,Air Handling Unit,Complete packaged air handling unit
+-B,Boiler,Heating boiler for steam or hot water
+-C,Chiller,Cooling chiller unit
+-CT,Cooling Tower,Evaporative cooling tower
+-D,Damper,Air flow control damper
+-DB,Distribution Board,Electrical distribution board or panel
+-E,Exchanger,Heat exchanger
+-F,Fan,Ventilation or circulation fan
+-FC,Filter,Air or water filter
+-FCU,Fan Coil Unit,Fan coil heating/cooling terminal unit
+-HE,Heat Exchanger,Plate or shell-and-tube heat exchanger
+-HP,Heat Pump,Heat pump system
+-HX,Humidifier/Dehumidifier,Humidity control equipment
+-M,Motor,Electric motor or actuator
+-P,Pump,Fluid circulation pump
+-R,Radiator,Heat radiator or convector
+-S,Sensor,Temperature, pressure, flow sensor
+-SW,Switch,Electrical switch or circuit breaker
+-T,Tank,Storage tank for fluids
+-TR,Transformer,Electrical transformer
+-V,Valve,Flow control or isolation valve
+-VAV,VAV Box,Variable air volume terminal unit
+-VFD,Variable Frequency Drive,Motor speed controller
+-VRV,VRF System,Variable refrigerant flow AC system
+
+### Equipment Subtypes (Product Detail)
+
+Code,Name,Description
+-AHU-F,AHU Supply Fan,Supply air fan within air handling unit
+-AHU-FC,AHU Filter Section,Filter section within air handling unit
+-AHU-HC,AHU Heating Coil,Heating coil within air handling unit
+-AHU-CC,AHU Cooling Coil,Cooling coil within air handling unit
+-AHU-HX,AHU Heat Recovery,Heat recovery section in air handling unit
+-P-C,Circulator Pump,Heating or cooling circulation pump
+-P-CP,Condensate Pump,Condensate removal pump
+-P-S,Sump Pump,Drainage sump pump
+-P-B,Booster Pump,Water pressure booster pump
+-V-I,Isolation Valve,Shut-off valve for isolation
+-V-C,Control Valve,2-way or 3-way control valve
+-V-B,Balancing Valve,Flow balancing valve
+-V-S,Safety Valve,Pressure relief or safety valve
+-F-SF,Supply Fan,Air supply fan
+-F-EF,Exhaust Fan,Air exhaust or extract fan
+-F-RF,Return Fan,Return air fan
+
+### Location Aspect Codes (+)
+
+Code,Name,Description
++B03,Basement Level 3,Third basement level below ground
++B02,Basement Level 2,Second basement level below ground
++B01,Basement Level 1,First basement level below ground
++01,Ground Floor,Ground level (level 0 or 1)
++02,First Floor,First floor above ground
++03,Second Floor,Second floor above ground
++04,Third Floor,Third floor above ground
++05,Fourth Floor,Fourth floor above ground
++06,Fifth Floor,Fifth floor above ground
++07,Sixth Floor,Sixth floor above ground
++08,Seventh Floor,Seventh floor above ground
++09,Eighth Floor,Eighth floor above ground
++10,Ninth Floor,Ninth floor above ground
++RF,Roof Level,Roof or rooftop location
++PH,Penthouse,Penthouse or mechanical penthouse
++TR,Technical Room,Technical or plant room
++ER,Electrical Room,Electrical equipment room
++MR,Mechanical Room,Mechanical equipment room
++PR,Plant Room,Central plant room
++SR,Server Room,IT server or communications room
++EXT,External,External or outdoor location
+
+### Composite Codes (Complete Examples)
+
+Code,Name,Description
+=H-P+B01,Heating Pump Basement 1,Heating system circulating pump in basement level 1
+=H-B+PR,Heating Boiler Plant Room,Heating boiler located in plant room
+=C-CH+RF,Cooling Chiller Roof,Chiller unit on roof level
+=A-AHU+02,Air Handling Unit Floor 2,AHU serving second floor
+=A-FCU+03,Fan Coil Unit Floor 3,Fan coil unit on third floor
+=E-DB+01,Electrical Distribution Board Ground,Main electrical panel on ground floor
+=F-V+TR,Fire Protection Valve Technical Room,Fire sprinkler valve in technical room
+=P-V+01,Plumbing Valve Ground Floor,Plumbing isolation valve on ground floor
+=L-LF+01,Light Fixture Ground Floor,Lighting fixture on ground floor
+=V-E+01,Elevator Ground Floor,Elevator car at ground floor
+
+## How to Add Custom Codes
+
+### For Functions (System Type)
+Add rows with format: `=X,Name,Description`
+
+Example:
+```
+=Z,Custom System,Your custom system description
+```
+
+### For Products (Equipment Type)
+Add rows with format: `-XX,Name,Description`
+
+Example:
+```
+-ABC,Custom Equipment,Your custom equipment description
+```
+
+### For Locations (Building Location)
+Add rows with format: `+XX,Name,Description`
+
+Example:
+```
++L2-R101,Level 2 Room 101,Room 101 on level 2
+```
+
+## Notes
+
+- **Combine Aspects**: Create complete designations by combining function (=), product (-), and location (+)
+- **Hierarchy**: Use dots for hierarchical codes (e.g., `-AHU.F` for fan within AHU)
+- **Project Specific**: Add your project's specific location codes
+- **Consistency**: Use consistent naming across your project
+
+## Import Steps
+
+1. **Remove** these instruction rows (keep only Code,Name,Description rows)
+2. **Save** as CSV
+3. **Open** ClassMap
+4. **Navigate** to Database Admin ? Bulk Import
+5. **Select** Standard: ISO 81346 (RDS)
+6. **Upload** this file
+7. **Review** preview
+8. **Confirm** import
+
+## After Import
+
+- Use **Classification Browser** to view all RDS codes
+- Use **Translator** to map RDS codes to IFC entities
+- Use **Relationship Builder** to create custom crosswalks
+- Use **Code Mapper** to find equivalent codes in other standards
+
+---
+
+**Template Version**: 1.0  
+**Last Updated**: 2024  
+**Standard**: ISO 81346:2022

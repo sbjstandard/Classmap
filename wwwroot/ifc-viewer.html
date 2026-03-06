@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IFC Viewer - Redirecting...</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .redirect-box {
+            text-align: center;
+            background: rgba(30, 41, 59, 0.95);
+            padding: 40px;
+            border-radius: 12px;
+            max-width: 500px;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #334155;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="redirect-box">
+        <div class="spinner"></div>
+        <h2 style="color: #818cf8; margin-bottom: 15px;">🏗️ Loading IFC Viewer</h2>
+        <p style="color: #94a3b8;">Redirecting to IFC data viewer...</p>
+    </div>
+    
+    <script>
+        // Redirect to working basic viewer (best for classification)
+        window.location.href = '/ifc-viewer-basic.html';
+    </script>
+</body>
+</html>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; overflow: hidden; }
+        #viewer-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
+        #toolbar {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(30, 41, 59, 0.95); padding: 15px; border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); z-index: 100; min-width: 250px;
+        }
+        .toolbar-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #818cf8; }
+        .btn {
+            width: 100%; padding: 10px; margin-bottom: 8px; background: #6366f1;
+            color: white; border: none; border-radius: 8px; font-size: 14px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn:hover { background: #4f46e5; }
+        .btn-secondary { background: #475569; }
+        .btn-secondary:hover { background: #334155; }
+        input[type="file"] { display: none; }
+        #info-panel {
+            position: absolute; top: 20px; right: 20px;
+            background: rgba(30, 41, 59, 0.95); padding: 15px; border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); max-width: 350px; z-index: 100;
+        }
+        #info-panel.hidden { display: none; }
+        .info-title { font-size: 16px; font-weight: 600; margin-bottom: 10px; color: #818cf8; }
+        .info-item { margin-bottom: 8px; font-size: 13px; }
+        .info-label { color: #94a3b8; font-weight: 500; }
+        .info-value { color: #f8fafc; margin-left: 5px; word-break: break-word; }
+        #loading {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; z-index: 200; background: rgba(30, 41, 59, 0.95);
+            padding: 30px; border-radius: 12px; max-width: 400px;
+        }
+        #loading.hidden { display: none; }
+        .spinner {
+            width: 48px; height: 48px; border: 4px solid #334155;
+            border-top-color: #6366f1; border-radius: 50%;
+            animation: spin 1s linear infinite; margin: 0 auto 15px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #back-button {
+            position: absolute; top: 20px; left: 300px;
+            background: rgba(30, 41, 59, 0.95); padding: 10px 20px;
+            border-radius: 8px; color: #f8fafc; text-decoration: none;
+            font-size: 14px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); z-index: 100;
+        }
+        #back-button:hover { background: #6366f1; }
+        .status-badge {
+            display: inline-block; padding: 4px 8px; border-radius: 4px;
+            font-size: 11px; font-weight: 600;
+        }
+        .status-success { background: #10b981; color: white; }
+        .ifc-data { background: #1e293b; padding: 10px; border-radius: 6px; margin-top: 10px; max-height: 300px; overflow-y: auto; }
+        .ifc-element { font-size: 11px; margin: 4px 0; padding: 4px; background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div id="viewer-container"></div>
+    <a href="/" id="back-button">? Back</a>
+
+    <div id="toolbar">
+        <div class="toolbar-title">??? IFC Viewer</div>
+        <input type="file" id="file-input" accept=".ifc" />
+        <button class="btn" onclick="document.getElementById('file-input').click()">?? Load IFC File</button>
+        <button class="btn btn-secondary" onclick="ifcViewer.fitToFrame()">?? Fit to View</button>
+        <button class="btn btn-secondary" onclick="ifcViewer.toggleWireframe()">?? Wireframe</button>
+        <button class="btn btn-secondary" onclick="ifcViewer.toggleGrid()">? Grid</button>
+        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #334155; font-size: 12px; color: #94a3b8;">
+            <strong>Controls:</strong><br>
+            ??? Drag: Rotate<br>
+            ??? Scroll: Zoom<br>
+            ??? Double-click: Info
+        </div>
+    </div>
+
+    <div id="info-panel" class="hidden">
+        <div class="info-title">IFC Data</div>
+        <div id="info-content"></div>
+    </div>
+
+    <div id="loading" class="hidden">
+        <div class="spinner"></div>
+        <div id="loading-text">Loading...</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    
+    <script>
+        const container = document.getElementById('viewer-container');
+        const loading = document.getElementById('loading');
+        const loadingText = document.getElementById('loading-text');
+        const infoPanel = document.getElementById('info-panel');
+        const infoContent = document.getElementById('info-content');
+        
+        const ifcViewer = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            model: null,
+            ifcData: null,
+            wireframe: false,
+            gridVisible: true,
+            gridHelper: null,
+            axesHelper: null,
+            isDragging: false,
+            previousMousePosition: { x: 0, y: 0 },
+            rotation: { x: 0.5, y: 0.5 },
+            distance: 100,
+            raycaster: null,
+            mouse: null,
+
+            async init() {
+                try {
+                    console.log('Initializing viewer...');
+                    this.scene = new THREE.Scene();
+                    this.scene.background = new THREE.Color(0x0f172a);
+                    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000);
+                    this.updateCameraPosition();
+                    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                    container.appendChild(this.renderer.domElement);
+                    
+                    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                    this.scene.add(ambientLight);
+                    const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.5);
+                    directionalLight1.position.set(100, 100, 100);
+                    this.scene.add(directionalLight1);
+                    const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.3);
+                    directionalLight2.position.set(-100, -100, -100);
+                    this.scene.add(directionalLight2);
+                    
+                    this.gridHelper = new THREE.GridHelper(200, 50, 0x334155, 0x1e293b);
+                    this.scene.add(this.gridHelper);
+                    this.axesHelper = new THREE.AxesHelper(10);
+                    this.scene.add(this.axesHelper);
+                    
+                    this.raycaster = new THREE.Raycaster();
+                    this.mouse = new THREE.Vector2();
+                    
+                    this.setupControls();
+                    this.animate();
+                    
+                    console.log('Viewer initialized');
+                    loading.classList.add('hidden');
+                } catch (error) {
+                    console.error('Error:', error);
+                    loadingText.innerHTML = `<div style="color: #ef4444;">${error.message}</div>`;
+                }
+            },
+
+            updateCameraPosition() {
+                this.camera.position.x = this.distance * Math.sin(this.rotation.y) * Math.cos(this.rotation.x);
+                this.camera.position.y = this.distance * Math.sin(this.rotation.x);
+                this.camera.position.z = this.distance * Math.cos(this.rotation.y) * Math.cos(this.rotation.x);
+                this.camera.lookAt(0, 0, 0);
+            },
+
+            setupControls() {
+                container.addEventListener('mousedown', (e) => {
+                    this.isDragging = true;
+                    this.previousMousePosition = { x: e.clientX, y: e.clientY };
+                });
+                container.addEventListener('mousemove', (e) => {
+                    if (!this.isDragging) return;
+                    const deltaX = e.clientX - this.previousMousePosition.x;
+                    const deltaY = e.clientY - this.previousMousePosition.y;
+                    this.rotation.y += deltaX * 0.01;
+                    this.rotation.x += deltaY * 0.01;
+                    this.rotation.x = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, this.rotation.x));
+                    this.updateCameraPosition();
+                    this.previousMousePosition = { x: e.clientX, y: e.clientY };
+                });
+                container.addEventListener('mouseup', () => { this.isDragging = false; });
+                container.addEventListener('mouseleave', () => { this.isDragging = false; });
+                container.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    this.distance += e.deltaY * 0.1;
+                    this.distance = Math.max(5, Math.min(1000, this.distance));
+                    this.updateCameraPosition();
+                });
+                container.addEventListener('dblclick', (e) => this.onDoubleClick(e));
+            },
+
+            animate() {
+                requestAnimationFrame(this.animate.bind(this));
+                this.renderer.render(this.scene, this.camera);
+            },
+
+            async loadIFC(file) {
+                if (!this.scene) await this.init();
+                
+                loading.classList.remove('hidden');
+                loadingText.innerHTML = `<div class="spinner"></div><div>Loading ${file.name}...</div>
+                    <div style="font-size:11px;color:#94a3b8;margin-top:10px;">
+                    Size: ${(file.size / 1024 / 1024).toFixed(2)} MB<br>Parsing IFC data...
+                    </div>`;
+                infoPanel.classList.add('hidden');
+
+                try {
+                    console.log('Reading file...');
+                    const text = await file.text();
+                    console.log('File read, length:', text.length, 'chars');
+                    console.log('First 500 chars:', text.substring(0, 500));
+                    
+                    this.ifcData = this.parseIFC(text);
+                    
+                    if (this.ifcData.entities.length === 0) {
+                        throw new Error('No IFC entities found. File may not be a valid IFC file.');
+                    }
+                    
+                    // Create visualization
+                    if (this.model) this.scene.remove(this.model);
+                    this.model = this.createModelVisualization(this.ifcData);
+                    this.model.name = file.name;
+                    this.scene.add(this.model);
+                    this.fitToFrame();
+                    
+                    loading.classList.add('hidden');
+                    
+                    // Count types
+                    const typeCounts = {};
+                    this.ifcData.entities.forEach(e => {
+                        typeCounts[e.type] = (typeCounts[e.type] || 0) + 1;
+                    });
+                    const topTypes = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+                    
+                    infoContent.innerHTML = `
+                        <div class="info-item"><span class="info-label">File:</span><span class="info-value">${file.name}</span></div>
+                        <div class="info-item"><span class="info-label">Size:</span><span class="info-value">${(file.size / 1024 / 1024).toFixed(2)} MB</span></div>
+                        <div class="info-item"><span class="info-label">Entities:</span><span class="info-value">${this.ifcData.entities.length}</span></div>
+                        <div class="info-item"><span class="info-label">Types:</span><span class="info-value">${Object.keys(typeCounts).length}</span></div>
+                        <div class="info-item"><span class="info-label">Status:</span><span class="status-badge status-success">✅ LOADED</span></div>
+                        <div class="ifc-data">
+                            <strong style="font-size:12px;">Top Entity Types:</strong><br>
+                            ${topTypes.map(([type, count]) => 
+                                `<div class="ifc-element">${type}: ${count}</div>`
+                            ).join('')}
+                        </div>
+                        <div class="ifc-data" style="margin-top:5px;">
+                            <strong style="font-size:12px;">Sample:</strong><br>
+                            ${this.ifcData.entities.slice(0, 5).map(e => 
+                                `<div class="ifc-element">#${e.id} ${e.type}</div>`
+                            ).join('')}
+                        </div>
+                    `;
+                    infoPanel.classList.remove('hidden');
+                    
+                    console.log('✅ IFC loaded:', this.ifcData.entities.length, 'entities');
+                } catch (error) {
+                    console.error('❌ Error:', error);
+                    loading.classList.remove('hidden');
+                    loadingText.innerHTML = `<div style="color: #ef4444;padding:20px;">
+                        <strong>Error:</strong><br>${error.message}<br><br>
+                        <small>Check console (F12) for details</small>
+                    </div>`;
+                    setTimeout(() => loading.classList.add('hidden'), 5000);
+                }
+            },
+
+            parseIFC(text) {
+                const entities = [];
+                const lines = text.split('\n');
+                
+                console.log('Parsing IFC file, total lines:', lines.length);
+                
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    
+                    // Skip empty lines and comments
+                    if (!line || line.startsWith('/*') || line.startsWith('//')) continue;
+                    
+                    // Match IFC entity pattern: #123=IFCWHATEVER(...);
+                    // More flexible regex that handles various formats
+                    const match = line.match(/^#(\d+)\s*=\s*([A-Z][A-Z0-9_]*)\s*\(/);
+                    
+                    if (match) {
+                        entities.push({
+                            id: match[1],
+                            type: match[2],
+                            line: i + 1,
+                            raw: line.substring(0, 100) // First 100 chars
+                        });
+                    }
+                }
+                
+                console.log('Parsed entities:', entities.length);
+                
+                // If we found entities, log some examples
+                if (entities.length > 0) {
+                    console.log('First 5 entities:');
+                    entities.slice(0, 5).forEach(e => {
+                        console.log(`  #${e.id} ${e.type} (line ${e.line})`);
+                    });
+                }
+                
+                return { entities };
+            },
+
+            createModelVisualization(ifcData) {
+                const group = new THREE.Group();
+                
+                // Count entity types
+                const types = {};
+                ifcData.entities.forEach(e => {
+                    types[e.type] = (types[e.type] || 0) + 1;
+                });
+                
+                // Create representative geometry
+                const colors = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'];
+                let index = 0;
+                
+                Object.entries(types).forEach(([type, count], i) => {
+                    if (count > 5) { // Only show types with multiple instances
+                        const geometry = new THREE.BoxGeometry(10, 10, 10);
+                        const material = new THREE.MeshPhongMaterial({
+                            color: colors[i % colors.length],
+                            side: THREE.DoubleSide
+                        });
+                        const mesh = new THREE.Mesh(geometry, material);
+                        mesh.position.set((i - 2) * 15, 0, 0);
+                        mesh.userData = { type, count };
+                        group.add(mesh);
+                    }
+                });
+                
+                return group;
+            },
+
+            fitToFrame() {
+                if (!this.model) return;
+                const box = new THREE.Box3().setFromObject(this.model);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z) || 50;
+                const fov = this.camera.fov * (Math.PI / 180);
+                this.distance = Math.abs(maxDim / Math.sin(fov / 2)) * 1.5;
+                this.rotation = { x: 0.5, y: 0.5 };
+                this.updateCameraPosition();
+            },
+
+            toggleWireframe() {
+                this.wireframe = !this.wireframe;
+                if (this.model) {
+                    this.model.traverse((child) => {
+                        if (child.isMesh) child.material.wireframe = this.wireframe;
+                    });
+                }
+            },
+
+            toggleGrid() {
+                this.gridVisible = !this.gridVisible;
+                if (this.gridHelper) this.gridHelper.visible = this.gridVisible;
+                if (this.axesHelper) this.axesHelper.visible = this.gridVisible;
+            },
+
+            onDoubleClick(event) {
+                if (!this.model || !this.ifcData) {
+                    infoPanel.classList.add('hidden');
+                    return;
+                }
+                
+                this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const intersects = this.raycaster.intersectObject(this.model, true);
+                
+                if (intersects.length > 0) {
+                    const object = intersects[0].object;
+                    const userData = object.userData;
+                    
+                    let html = `
+                        <div class="info-item"><span class="info-label">Type:</span><span class="info-value">${userData.type || 'Unknown'}</span></div>
+                        <div class="info-item"><span class="info-label">Count:</span><span class="info-value">${userData.count || 1}</span></div>
+                    `;
+                    
+                    if (userData.type) {
+                        const examples = this.ifcData.entities.filter(e => e.type === userData.type).slice(0, 5);
+                        html += `<div class="ifc-data"><strong style="font-size:12px;">Examples:</strong><br>`;
+                        examples.forEach(e => {
+                            html += `<div class="ifc-element">#${e.id} ${e.type.substring(0, 20)}</div>`;
+                        });
+                        html += `</div>`;
+                    }
+                    
+                    infoContent.innerHTML = html;
+                    infoPanel.classList.remove('hidden');
+                }
+            }
+        };
+
+        window.ifcViewer = ifcViewer;
+
+        document.getElementById('file-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file && file.name.toLowerCase().endsWith('.ifc')) {
+                await ifcViewer.loadIFC(file);
+            } else {
+                alert('Please select an IFC file (.ifc)');
+            }
+        });
+
+        window.addEventListener('load', () => ifcViewer.init());
+        window.addEventListener('resize', () => {
+            if (ifcViewer.camera && ifcViewer.renderer) {
+                ifcViewer.camera.aspect = window.innerWidth / window.innerHeight;
+                ifcViewer.camera.updateProjectionMatrix();
+                ifcViewer.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+    </script>
+</body>
+</html>
