@@ -1,0 +1,105 @@
+.validation-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.validation-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 10px;
+    padding: 1rem;
+}
+
+.validation-file-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.validation-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.75rem;
+}
+
+.validation-summary-item {
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 8px;
+    padding: 0.65rem;
+    background: #f8fafc;
+}
+
+.validation-summary-item .label {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.validation-summary-item .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.validation-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    align-items: end;
+}
+
+.validation-issues-list {
+    max-height: 520px;
+    overflow: auto;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 8px;
+}
+
+.validation-issue-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+    cursor: pointer;
+}
+
+.validation-issue-item:hover {
+    background: #f8fafc;
+}
+
+.validation-issue-item:last-child {
+    border-bottom: none;
+}
+
+.validation-issue-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.validation-badge {
+    border-radius: 9999px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.validation-badge.error { background: #fee2e2; color: #b91c1c; }
+.validation-badge.warning { background: #fef3c7; color: #92400e; }
+.validation-badge.info { background: #dbeafe; color: #1d4ed8; }
+
+.validation-empty {
+    padding: 1rem;
+    color: #64748b;
+}
+
+.validation-issue-meta {
+    color: #475569;
+    font-size: 0.86rem;
+    margin-top: 0.35rem;
+}
+
+.validation-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}

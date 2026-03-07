@@ -8,6 +8,11 @@ const app = {
     recentActivity: [],
     undoStack: [],
     redoStack: [],
+    ifcValidator: null,
+    validationIfcFile: null,
+    validationRun: null,
+    validationViewerWindow: null,
+    validationInitialized: false,
 
     // Initialize the application
     init() {
@@ -258,6 +263,7 @@ const app = {
             translator: 'Classification Translator',
             mapper: 'Code Mapper',
             'ifc-enrichment': 'IFC File Enrichment',
+            'ifc-validation': 'IFC Validation',
             admin: 'Database Administration'
         };
         document.getElementById('section-title').textContent = titles[section] || section;
@@ -290,6 +296,9 @@ const app = {
                 break;
             case 'ifc-enrichment':
                 this.initIfcEnrichment();
+                break;
+            case 'ifc-validation':
+                this.initIfcValidation();
                 break;
             case 'admin':
                 // Admin section is self-contained
@@ -2845,6 +2854,218 @@ const app = {
         const sizes = ['Bytes', 'KB', 'MB', 'GB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    },
+
+    // ==========================================
+    // IFC VALIDATION FUNCTIONS
+    // ==========================================
+
+    initIfcValidation() {
+        if (!this.ifcValidator && window.IfcValidator) {
+            this.ifcValidator = new window.IfcValidator();
+        }
+
+        if (this.validationInitialized) return;
+
+        const fileInput = document.getElementById('ifc-validation-file-input');
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) this.handleValidationIfcFile(file);
+        });
+
+        const bindFilter = (id) => {
+            const el = document.getElementById(id);
+            el?.addEventListener('input', () => this.renderValidationIssues());
+            el?.addEventListener('change', () => this.renderValidationIssues());
+        };
+        bindFilter('ifc-validation-filter-severity');
+        bindFilter('ifc-validation-filter-rule');
+        bindFilter('ifc-validation-filter-type');
+        bindFilter('ifc-validation-filter-search');
+
+        this.validationInitialized = true;
+    },
+
+    handleValidationIfcFile(file) {
+        if (!file.name.toLowerCase().endsWith('.ifc')) {
+            this.showToast('Please select an IFC file (.ifc)', 'error');
+            return;
+        }
+
+        this.validationIfcFile = file;
+        this.validationRun = null;
+
+        const info = document.getElementById('ifc-validation-file-info');
+        info.innerHTML = `
+            <div class="file-details">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <div style="flex:1;">
+                    <strong>${file.name}</strong>
+                    <small>${this.formatFileSize(file.size)}</small>
+                </div>
+            </div>
+        `;
+        info.classList.remove('hidden');
+
+        document.getElementById('ifc-validation-summary-card').classList.add('hidden');
+        document.getElementById('ifc-validation-results-card').classList.add('hidden');
+        document.getElementById('ifc-validation-issues').innerHTML = '';
+        document.getElementById('ifc-validation-filter-severity').value = 'all';
+        document.getElementById('ifc-validation-filter-rule').innerHTML = '<option value="all">All</option>';
+        document.getElementById('ifc-validation-filter-type').innerHTML = '<option value="all">All</option>';
+        document.getElementById('ifc-validation-filter-search').value = '';
+    },
+
+    async runIfcValidation() {
+        if (!this.validationIfcFile) {
+            this.showToast('Select an IFC file first', 'error');
+            return;
+        }
+        if (!this.ifcValidator) {
+            this.showToast('Validator module not available', 'error');
+            return;
+        }
+
+        const runBtn = document.getElementById('ifc-validation-run-btn');
+        const originalText = runBtn.textContent;
+        runBtn.disabled = true;
+        runBtn.textContent = 'Running...';
+
+        try {
+            this.validationRun = await this.ifcValidator.validateIfcFile(this.validationIfcFile);
+            this.renderValidationSummary();
+            this.populateValidationFilters();
+            this.renderValidationIssues();
+            this.showToast(`Validation complete: ${this.validationRun.summary.totalIssues} issues`, 'success');
+        } catch (error) {
+            console.error('Validation failed', error);
+            this.showToast('Validation failed: ' + error.message, 'error');
+        } finally {
+            runBtn.disabled = false;
+            runBtn.textContent = originalText;
+        }
+    },
+
+    renderValidationSummary() {
+        if (!this.validationRun) return;
+        const s = this.validationRun.summary;
+        const summary = document.getElementById('ifc-validation-summary');
+        summary.innerHTML = `
+            <div class="validation-summary-item"><div class="label">Total issues</div><div class="value">${s.totalIssues}</div></div>
+            <div class="validation-summary-item"><div class="label">Errors</div><div class="value">${s.errors}</div></div>
+            <div class="validation-summary-item"><div class="label">Warnings</div><div class="value">${s.warnings}</div></div>
+            <div class="validation-summary-item"><div class="label">Info</div><div class="value">${s.infos}</div></div>
+            <div class="validation-summary-item"><div class="label">Objects in scope</div><div class="value">${s.objectsInScope}</div></div>
+        `;
+        document.getElementById('ifc-validation-summary-card').classList.remove('hidden');
+        document.getElementById('ifc-validation-results-card').classList.remove('hidden');
+    },
+
+    populateValidationFilters() {
+        if (!this.validationRun) return;
+
+        const ruleSelect = document.getElementById('ifc-validation-filter-rule');
+        const typeSelect = document.getElementById('ifc-validation-filter-type');
+
+        const rules = Array.from(new Set(this.validationRun.issues.map(i => i.ruleId))).sort();
+        const types = Array.from(new Set(this.validationRun.issues.map(i => i.ifcType))).sort();
+
+        ruleSelect.innerHTML = '<option value="all">All</option>' + rules.map(r => `<option value="${r}">${r}</option>`).join('');
+        typeSelect.innerHTML = '<option value="all">All</option>' + types.map(t => `<option value="${t}">${t}</option>`).join('');
+    },
+
+    renderValidationIssues() {
+        if (!this.validationRun || !this.ifcValidator) return;
+
+        const filter = {
+            severity: document.getElementById('ifc-validation-filter-severity').value,
+            ruleId: document.getElementById('ifc-validation-filter-rule').value,
+            ifcType: document.getElementById('ifc-validation-filter-type').value,
+            search: document.getElementById('ifc-validation-filter-search').value
+        };
+
+        const issues = this.ifcValidator.filterIssues(this.validationRun, filter);
+        const container = document.getElementById('ifc-validation-issues');
+        if (!issues.length) {
+            container.innerHTML = '<div class="validation-empty">No issues match current filters.</div>';
+            return;
+        }
+
+        container.innerHTML = issues.map(issue => `
+            <div class="validation-issue-item" onclick="app.openIssueInViewer(${issue.expressId})">
+                <div class="validation-issue-head">
+                    <strong>${issue.ruleId}</strong>
+                    <span class="validation-badge ${issue.severity}">${issue.severity}</span>
+                </div>
+                <div>${issue.message}</div>
+                <div class="validation-issue-meta">
+                    ${issue.ifcType} #${issue.expressId}${issue.propertyPath ? ` · ${issue.propertyPath}` : ''}
+                </div>
+            </div>
+        `).join('');
+    },
+
+    async openValidationIfcViewer() {
+        if (!this.validationIfcFile) {
+            this.showToast('Select an IFC file first', 'error');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            sessionStorage.setItem('ifcFileData', e.target.result);
+            sessionStorage.setItem('ifcFileName', this.validationIfcFile.name);
+            this.validationViewerWindow = window.open('/ifc-viewer-basic.html', 'ifc-validation-viewer');
+        };
+        reader.readAsDataURL(this.validationIfcFile);
+    },
+
+    async openIssueInViewer(expressId) {
+        if (!this.validationIfcFile) return;
+        sessionStorage.setItem('ifcViewerSelectExpressId', String(expressId));
+
+        if (this.validationViewerWindow && !this.validationViewerWindow.closed) {
+            this.validationViewerWindow.focus();
+            this.validationViewerWindow.postMessage({ type: 'ifc-select-express-id', expressId }, window.location.origin);
+            return;
+        }
+
+        await this.openValidationIfcViewer();
+    },
+
+    exportIfcValidationJson() {
+        if (!this.validationRun || !this.ifcValidator) {
+            this.showToast('Run validation first', 'error');
+            return;
+        }
+        const content = this.ifcValidator.exportJson(this.validationRun);
+        const baseName = this.validationRun.fileName.replace(/\.ifc$/i, '');
+        this.downloadValidationReport(content, `${baseName}_validation.json`, 'application/json');
+    },
+
+    exportIfcValidationCsv() {
+        if (!this.validationRun || !this.ifcValidator) {
+            this.showToast('Run validation first', 'error');
+            return;
+        }
+        const content = this.ifcValidator.exportCsv(this.validationRun);
+        const baseName = this.validationRun.fileName.replace(/\.ifc$/i, '');
+        this.downloadValidationReport(content, `${baseName}_validation.csv`, 'text/csv');
+    },
+
+    downloadValidationReport(content, fileName, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
     }
 
 };
