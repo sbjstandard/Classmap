@@ -1,0 +1,143 @@
+{
+  "version": "1.0.0",
+  "name": "NS8360-2 + NS3457-7 Phase 1",
+  "rules": [
+    {
+      "id": "NS8360-2_2021__4.1__nons_reference_on_occurrences",
+      "title": "Component occurrences must have NONS_Reference property set",
+      "family": "property_set_presence",
+      "severity": "error",
+      "enabled": true,
+      "params": {
+        "propertySet": "NONS_Reference"
+      }
+    },
+    {
+      "id": "NS8360-2_2021__4.2__ref_prefix_for_identification_properties",
+      "title": "Identification properties must start with Ref",
+      "family": "naming",
+      "severity": "error",
+      "enabled": true,
+      "params": {
+        "mustStartWith": "Ref"
+      }
+    },
+    {
+      "id": "NS8360-2_2021__4.2-5.4__standard_property_names",
+      "title": "Standard property names must be used",
+      "family": "naming",
+      "severity": "warning",
+      "enabled": true,
+      "params": {
+        "allowList": [
+          "RefPriSysLoc",
+          "RefPriSysOcc",
+          "RefPriSysComp",
+          "RefPriSysClass",
+          "RefPriSysNo1",
+          "RefPriSysNo2",
+          "RefCompOcc",
+          "RefCompOccNo",
+          "RefCompType",
+          "RefCompClass",
+          "RefCompTypeNo1",
+          "RefCompTypeNo2",
+          "RefCompRole",
+          "RefString",
+          "RefClass*"
+        ]
+      }
+    },
+    {
+      "id": "NS8360-2_2021__4.4__no_signs_in_split_fields",
+      "title": "Split fields must not contain sign prefixes",
+      "family": "pattern",
+      "severity": "error",
+      "enabled": true,
+      "params": {
+        "fields": [
+          "RefPriSysLoc",
+          "RefPriSysOcc",
+          "RefPriSysComp",
+          "RefPriSysClass",
+          "RefPriSysNo1",
+          "RefPriSysNo2",
+          "RefCompOcc",
+          "RefCompOccNo",
+          "RefCompType",
+          "RefCompClass",
+          "RefCompTypeNo1",
+          "RefCompTypeNo2",
+          "RefCompRole"
+        ],
+        "disallowedPrefixes": ["++", "=", "-", "%", "+", "#", "==", "%%"]
+      }
+    },
+    {
+      "id": "NS8360-2_2021__5.2__aggregate_with_defined_signs_and_dots",
+      "title": "Aggregated TFM values must use minimum combined format",
+      "family": "pattern",
+      "severity": "warning",
+      "enabled": true,
+      "params": {
+        "combinedField": "RefString",
+        "minimumCombinedRegex": "^\\+\\+[^=]+=[^-]+-.+$",
+        "formatDescription": "++<Placement-ID>=<SystemOccurrence-ID>-<ComponentOccurrence-ID>"
+      }
+    },
+    {
+      "id": "NS8360-2_2021__5.3.1__aggregated_text_and_level2_numeric_option",
+      "title": "Aggregated fields are text; configured level 2 fields may be numeric",
+      "family": "data_type",
+      "severity": "warning",
+      "enabled": true,
+      "params": {
+        "aggregatedFields": ["RefString"],
+        "numericOptionalFieldsFromProfile": true
+      }
+    },
+    {
+      "id": "NS8360-2_2021__5.3.5__component_code_required",
+      "title": "Components must have RefCompClass",
+      "family": "required_property",
+      "severity": "error",
+      "enabled": true,
+      "params": {
+        "property": "RefCompClass"
+      }
+    },
+    {
+      "id": "NS8360-2_2021__5.3.5__component_type_number_required",
+      "title": "Components must have RefCompTypeNo1",
+      "family": "required_property",
+      "severity": "error",
+      "enabled": true,
+      "params": {
+        "property": "RefCompTypeNo1"
+      }
+    },
+    {
+      "id": "NS3457-7_2021__6.2.4.1__occurrence_and_type_share_component_code",
+      "title": "Occurrence and type must share component code",
+      "family": "consistency",
+      "severity": "error",
+      "enabled": true,
+      "params": {
+        "occurrenceProperty": "RefCompClass",
+        "typeProperty": "RefCompClass",
+        "fallbackOccurrenceCombinedField": "RefCompOcc",
+        "fallbackTypeCombinedField": "RefCompType"
+      }
+    },
+    {
+      "id": "NS3457-7_2021__6.2.4.3-6.2.4.4__component_occurrence_unique",
+      "title": "Component occurrence uniqueness within configured scope",
+      "family": "uniqueness",
+      "severity": "warning",
+      "enabled": false,
+      "params": {
+        "scopeFromProfile": "component_occurrence_uniqueness_scope"
+      }
+    }
+  ]
+}

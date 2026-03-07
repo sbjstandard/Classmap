@@ -141,6 +141,7 @@
             axesHelper: null,
             isDragging: false,
             previousMousePosition: { x: 0, y: 0 },
+            selectedMesh: null,
             rotation: { x: 0.5, y: 0.5 },
             distance: 100,
             cameraTarget: new THREE.Vector3(0, 0, 0),
@@ -624,6 +625,7 @@
 
                 if (intersects.length > 0) {
                     const object = intersects[0].object;
+                    this.highlightObject(object);
                     const userData = object.userData;
                     let html = '';
 
@@ -651,6 +653,57 @@
                     infoContent.innerHTML = html;
                     infoPanel.classList.remove('hidden');
                 }
+            },
+
+            highlightObject(object) {
+                if (!object || !object.material) return;
+
+                if (this.selectedMesh && this.selectedMesh.material && this.selectedMesh.material.emissive) {
+                    this.selectedMesh.material.emissive.setHex(0x000000);
+                }
+
+                this.selectedMesh = object;
+                if (object.material && object.material.emissive) {
+                    object.material.emissive.setHex(0x1d4ed8);
+                }
+            },
+
+            focusOnObject(object) {
+                if (!object) return;
+                const box = new THREE.Box3().setFromObject(object);
+                if (!box.isEmpty()) {
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    this.cameraTarget.copy(center);
+                    this.distance = Math.max(8, Math.max(size.x, size.y, size.z) * 4);
+                    this.updateCameraPosition();
+                }
+            },
+
+            selectByExpressId(expressId, focus = true) {
+                if (!this.model) return false;
+                const id = Number(expressId);
+                let target = null;
+                this.model.traverse((child) => {
+                    if (target || !child.isMesh) return;
+                    if (Number(child.userData?.expressID) === id) {
+                        target = child;
+                    }
+                });
+
+                if (!target) return false;
+
+                this.highlightObject(target);
+                if (focus) this.focusOnObject(target);
+
+                const entity = this.ifcData?.entities?.find(e => Number(e.id) === id);
+                infoContent.innerHTML = `
+                    <div class="info-item"><span class="info-label">Express ID:</span><span class="info-value">#${id}</span></div>
+                    <div class="info-item"><span class="info-label">Type:</span><span class="info-value">${entity ? entity.type : 'Unknown'}</span></div>
+                    <div class="info-item"><span class="info-label">Selection:</span><span class="info-value">Validation issue target</span></div>
+                `;
+                infoPanel.classList.remove('hidden');
+                return true;
             }
         };
 
@@ -678,12 +731,34 @@
                     const blob = await res.blob();
                     const file = new File([blob], fileName, { type: blob.type || 'application/octet-stream' });
                     await ifcViewer.loadIFC(file);
+                    const pendingExpressId = sessionStorage.getItem('ifcViewerSelectExpressId');
+                    if (pendingExpressId) {
+                        setTimeout(() => {
+                            const selected = ifcViewer.selectByExpressId(pendingExpressId, true);
+                            if (selected) sessionStorage.removeItem('ifcViewerSelectExpressId');
+                        }, 350);
+                    }
                     // Clean up to avoid reloading on refresh
                     sessionStorage.removeItem('ifcFileData');
                     sessionStorage.removeItem('ifcFileName');
                 }
             } catch (err) {
                 console.warn('Failed to auto-load IFC from sessionStorage:', err);
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const expressIdFromQuery = urlParams.get('expressId');
+            if (expressIdFromQuery) {
+                sessionStorage.setItem('ifcViewerSelectExpressId', expressIdFromQuery);
+            }
+        });
+
+        window.addEventListener('message', (event) => {
+            if (event.origin !== window.location.origin) return;
+            if (event.data?.type === 'ifc-select-express-id' && event.data?.expressId != null) {
+                sessionStorage.setItem('ifcViewerSelectExpressId', String(event.data.expressId));
+                const selected = ifcViewer.selectByExpressId(event.data.expressId, true);
+                if (selected) sessionStorage.removeItem('ifcViewerSelectExpressId');
             }
         });
         window.addEventListener('resize', () => {

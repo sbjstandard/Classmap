@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/item-mappings.css">
     <link rel="stylesheet" href="css/admin.css">
     <link rel="stylesheet" href="css/ifc-enrichment.css">
+    <link rel="stylesheet" href="css/ifc-validation.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -175,6 +176,13 @@
                             <path d="M9 15l3-3 3 3"/>
                         </svg>
                         <span>IFC Enrichment</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="ifc-validation">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 12l2 2 4-4"/>
+                            <path d="M21 12c0 5-4 9-9 9s-9-4-9-9 4-9 9-9c2.4 0 4.58.94 6.2 2.48"/>
+                        </svg>
+                        <span>IFC Validation</span>
                     </a>
                     <a href="#" class="nav-item" data-section="admin">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -801,6 +809,70 @@
                         </div>
                     </section>
 
+                    <!-- IFC Validation Section -->
+                    <section id="ifc-validation-section" class="content-section hidden">
+                        <div class="validation-container">
+                            <div class="validation-card">
+                                <h3>✅ IFC Validation (Phase 1)</h3>
+                                <p style="margin-top: 0.5rem; color: #64748b;">Validate IFC files against NS8360-2 / NS3457-7 phase-1 checks.</p>
+                            </div>
+
+                            <div class="validation-card">
+                                <h4>1) Select IFC file</h4>
+                                <div class="validation-file-row">
+                                    <input type="file" id="ifc-validation-file-input" accept=".ifc" style="display: none;">
+                                    <button class="btn btn-secondary" onclick="document.getElementById('ifc-validation-file-input').click()">Choose IFC File</button>
+                                    <button class="btn btn-secondary" onclick="app.openValidationIfcViewer()">Open in Viewer</button>
+                                    <button class="btn btn-primary" id="ifc-validation-run-btn" onclick="app.runIfcValidation()">Run Validation</button>
+                                </div>
+                                <div id="ifc-validation-file-info" class="file-info hidden" style="margin-top:0.75rem;"></div>
+                            </div>
+
+                            <div class="validation-card hidden" id="ifc-validation-summary-card">
+                                <h4>2) Validation Summary</h4>
+                                <div id="ifc-validation-summary" class="validation-summary-grid"></div>
+                            </div>
+
+                            <div class="validation-card hidden" id="ifc-validation-results-card">
+                                <h4>3) Issues</h4>
+                                <div class="validation-filters" style="margin-bottom: 0.75rem;">
+                                    <div class="form-group">
+                                        <label for="ifc-validation-filter-severity">Severity</label>
+                                        <select id="ifc-validation-filter-severity">
+                                            <option value="all">All</option>
+                                            <option value="error">Error</option>
+                                            <option value="warning">Warning</option>
+                                            <option value="info">Info</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ifc-validation-filter-rule">Rule</label>
+                                        <select id="ifc-validation-filter-rule">
+                                            <option value="all">All</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ifc-validation-filter-type">IFC Type</label>
+                                        <select id="ifc-validation-filter-type">
+                                            <option value="all">All</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ifc-validation-filter-search">Search</label>
+                                        <input id="ifc-validation-filter-search" type="text" placeholder="message, rule, id...">
+                                    </div>
+                                </div>
+
+                                <div class="validation-actions" style="margin-bottom: 0.75rem;">
+                                    <button class="btn btn-secondary" onclick="app.exportIfcValidationJson()">Export JSON</button>
+                                    <button class="btn btn-secondary" onclick="app.exportIfcValidationCsv()">Export CSV</button>
+                                </div>
+
+                                <div id="ifc-validation-issues" class="validation-issues-list"></div>
+                            </div>
+                        </div>
+                    </section>
+
                     <!-- Database Admin Section -->
                     <section id="admin-section" class="content-section hidden">
                         <div class="admin-container">
@@ -1116,6 +1188,7 @@
         <div id="toast-container" class="toast-container"></div>
     </div>
 
+    <script src="js/ifc-validator.js"></script>
     <script src="js/app.js"></script>
     <script src="js/admin.js"></script>
 </body>

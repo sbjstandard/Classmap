@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "name": "Default NS8360/NS3457 Phase 1 Profile",
+  "component_occurrence_entity_scope": [
+    "IfcDistributionElement",
+    "IfcBuildingElement",
+    "IfcFurnishingElement"
+  ],
+  "required_tfm_information_elements": [
+    "RefCompClass",
+    "RefCompTypeNo1"
+  ],
+  "tfm_profile": {
+    "combined": "minimum",
+    "require_refstring": false
+  },
+  "level2_numeric_fields": [
+    "RefPriSysNo1",
+    "RefPriSysNo2",
+    "RefCompOccNo",
+    "RefCompTypeNo1"
+  ],
+  "component_occurrence_uniqueness_scope": "RefCompClass+RefCompOccNo+RefPriSysOcc+RefPriSysLoc",
+  "display_tag_suffix_policy": {
+    "allow": true,
+    "require_for_drawings": false
+  }
+}
