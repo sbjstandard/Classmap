@@ -1,16 +1,22 @@
-Download web-ifc.wasm and place it in the web app root so the viewer can load it locally.
+Download web-ifc files (That Open Company) for local serving.
 
-Recommended: download a matching web-ifc release and save the file as `wwwroot/web-ifc.wasm`.
+Recommended: Run the install script from the repository root:
 
-PowerShell (Windows):
+  powershell -File Scripts\install-web-ifc.ps1
 
-  Invoke-WebRequest -Uri "https://unpkg.com/web-ifc@0.0.38/web-ifc.wasm" -OutFile "wwwroot\web-ifc.wasm"
+This downloads both web-ifc-api.js and web-ifc.wasm into wwwroot/lib/.
+
+Manual download (PowerShell):
+
+  Invoke-WebRequest -Uri "https://unpkg.com/web-ifc@0.0.44/web-ifc-api.js" -OutFile "wwwroot\lib\web-ifc-api.js"
+  Invoke-WebRequest -Uri "https://unpkg.com/web-ifc@0.0.44/web-ifc.wasm" -OutFile "wwwroot\lib\web-ifc.wasm"
 
 or using curl (Windows/macOS/Linux):
 
-  curl -L -o wwwroot/web-ifc.wasm https://unpkg.com/web-ifc@0.0.38/web-ifc.wasm
+  curl -L -o wwwroot/lib/web-ifc-api.js https://unpkg.com/web-ifc@0.0.44/web-ifc-api.js
+  curl -L -o wwwroot/lib/web-ifc.wasm https://unpkg.com/web-ifc@0.0.44/web-ifc.wasm
 
 Notes:
-- The HTML now prefers the local `/web-ifc.wasm`. Hosting the WASM locally avoids CORS and CDN issues and is recommended for production.
-- If you prefer the CDN fallback, no action is required; the viewer will try the CDN if local file is not present.
-- If you want me to add a specific web-ifc version, tell me which version and I will update the import and wasm URL accordingly.
+- The viewer tries local files first (/lib/web-ifc-api.js and /lib/web-ifc.wasm), then falls back to CDN.
+- Hosting locally avoids CORS and CDN reliability issues and is recommended for production.
+- If neither local nor CDN loading works, a lightweight text-based fallback viewer is used.

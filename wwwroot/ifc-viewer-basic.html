@@ -93,31 +93,28 @@
     <!-- Use an older three.js build that exposes global `THREE` (r149) so the fallback viewer works.
          Newer three builds (r150+) remove the global build and require ES module usage. -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-    <!-- Try to pre-load web-ifc-viewer as an ES module via CDN. This creates
-         window.__WEB_IFC_VIEWER_MODULE__ if successful, which the inline
-         viewer code will use instead of dynamic importing at runtime.
-         Using jsDelivr instead of unpkg can avoid some dynamic import CORS issues. -->
+    <!-- Preload web-ifc (That Open Company) for real IFC geometry parsing.
+         Sets window.__WEB_IFC_MODULE__ on success, used by the inline viewer script. -->
     <script type="module">
-        // Prefer a vendored local module if present
         (async () => {
-            try {
-                // Try local vendor first
+            const VERSION = '0.0.44';
+            const sources = [
+                './lib/web-ifc-api.js',
+                `https://unpkg.com/web-ifc@${VERSION}/web-ifc-api.js`,
+                `https://cdn.jsdelivr.net/npm/web-ifc@${VERSION}/web-ifc-api.js`
+            ];
+            for (const src of sources) {
                 try {
-                    const local = await import('./lib/web-ifc-viewer.js');
-                    window.__WEB_IFC_VIEWER_MODULE__ = local;
-                    console.log('Preloaded local web-ifc-viewer module from /lib');
+                    const mod = await import(src);
+                    window.__WEB_IFC_MODULE__ = mod;
+                    window.__WEB_IFC_CDN__ = src.substring(0, src.lastIndexOf('/') + 1);
+                    console.log('Loaded web-ifc from', src);
                     return;
-                } catch (localErr) {
-                    console.debug('Local web-ifc-viewer not found, trying CDN...', localErr);
+                } catch (e) {
+                    console.debug('web-ifc import failed:', src, e.message);
                 }
-
-                // Fallback to CDN
-                const mod = await import('https://cdn.jsdelivr.net/npm/web-ifc-viewer@latest/dist/index.es.js');
-                window.__WEB_IFC_VIEWER_MODULE__ = mod;
-                console.log('Preloaded web-ifc-viewer module via jsDelivr');
-            } catch (e) {
-                console.warn('Preload of web-ifc-viewer failed:', e);
             }
+            console.warn('Could not load web-ifc; lightweight fallback will be used.');
         })();
     </script>
     
@@ -128,17 +125,16 @@
         const infoPanel = document.getElementById('info-panel');
         const infoContent = document.getElementById('info-content');
         
-        // ifcViewer: fallback lightweight viewer. When possible we'll try to use web-ifc-viewer
-        // (from the other project / open library) via dynamic import. If it loads successfully
-        // we'll delegate IFC loading to it so real geometry is shown.
+        // ifcViewer: IFC viewer using web-ifc (That Open Company) for real geometry.
+        // Falls back to a lightweight text-based parser if web-ifc is unavailable.
         const ifcViewer = {
             scene: null,
             camera: null,
             renderer: null,
             model: null,
             ifcData: null,
-            // external viewer instance if web-ifc-viewer is available
-            external: null,
+            // web-ifc IfcAPI instance (That Open Company WASM engine)
+            ifcApi: null,
             wireframe: false,
             gridVisible: true,
             gridHelper: null,
@@ -147,6 +143,7 @@
             previousMousePosition: { x: 0, y: 0 },
             rotation: { x: 0.5, y: 0.5 },
             distance: 100,
+            cameraTarget: new THREE.Vector3(0, 0, 0),
             raycaster: null,
             mouse: null,
 
@@ -180,54 +177,9 @@
                     
                     this.setupControls();
                     this.animate();
-                    
-                    // Try to dynamically load web-ifc-viewer (preferred renderer)
-                    try {
-                        // Prefer preloaded module (set by the separate <script type="module">),
-                        // otherwise import from jsDelivr.
-                        let module = window.__WEB_IFC_VIEWER_MODULE__;
-                        if (!module) {
-                            module = await import('https://cdn.jsdelivr.net/npm/web-ifc-viewer@0.0.66/dist/index.es.js');
-                        }
-                        const ViewerClass = module.IfcViewerAPI || module.IfcViewer || module.Viewer || module.default;
-                        if (ViewerClass) {
-                            console.log('web-ifc-viewer module loaded');
-                            // Create external viewer overlaying our container. It will manage its own three.js scene.
-                            this.external = new ViewerClass({ container, backgroundColor: 0x0f172a });
-                            // Try to set wasm path for web-ifc. Prefer a local copy at /web-ifc.wasm (place file in wwwroot),
-                            // fall back to CDN if local file not present.
-                            try {
-                                const localWasm = '/web-ifc.wasm';
-                                let wasmPath = null;
-                                try {
-                                    const head = await fetch(localWasm, { method: 'HEAD' });
-                                    if (head.ok) wasmPath = localWasm;
-                                } catch (e) {
-                                    // ignore - file not present locally
-                                }
 
-                                // CDN fallback (pinned web-ifc version)
-                                if (!wasmPath) wasmPath = 'https://unpkg.com/web-ifc@0.0.38/web-ifc.wasm';
-
-                                // common API variations
-                                if (this.external.IFC && this.external.IFC.setWasmPath) {
-                                    this.external.IFC.setWasmPath(wasmPath);
-                                } else if (this.external.ifcManager && this.external.ifcManager.setWasmPath) {
-                                    this.external.ifcManager.setWasmPath(wasmPath);
-                                } else if (this.external.ifcManager && this.external.ifcManager.useWebIfc) {
-                                    await this.external.ifcManager.useWebIfc({ wasm: wasmPath });
-                                } else if (this.external.setWasmPath) {
-                                    this.external.setWasmPath(wasmPath);
-                                }
-                                console.log('web-ifc wasm path set to', wasmPath);
-                            } catch (innerErr) {
-                                console.warn('Could not set web-ifc wasm path automatically:', innerErr);
-                            }
-                        }
-                    } catch (err) {
-                        console.warn('web-ifc-viewer dynamic import failed, falling back to lightweight viewer:', err);
-                        this.external = null;
-                    }
+                    // Initialize web-ifc engine (That Open Company)
+                    await this.initWebIfc();
 
                     console.log('Viewer initialized');
                     loading.classList.add('hidden');
@@ -238,10 +190,11 @@
             },
 
             updateCameraPosition() {
-                this.camera.position.x = this.distance * Math.sin(this.rotation.y) * Math.cos(this.rotation.x);
-                this.camera.position.y = this.distance * Math.sin(this.rotation.x);
-                this.camera.position.z = this.distance * Math.cos(this.rotation.y) * Math.cos(this.rotation.x);
-                this.camera.lookAt(0, 0, 0);
+                const t = this.cameraTarget;
+                this.camera.position.x = t.x + this.distance * Math.sin(this.rotation.y) * Math.cos(this.rotation.x);
+                this.camera.position.y = t.y + this.distance * Math.sin(this.rotation.x);
+                this.camera.position.z = t.z + this.distance * Math.cos(this.rotation.y) * Math.cos(this.rotation.x);
+                this.camera.lookAt(t);
             },
 
             setupControls() {
@@ -275,6 +228,181 @@
                 this.renderer.render(this.scene, this.camera);
             },
 
+            async initWebIfc() {
+                const WEB_IFC_VERSION = '0.0.44';
+                try {
+                    let mod = window.__WEB_IFC_MODULE__;
+                    if (!mod) {
+                        const sources = [
+                            './lib/web-ifc-api.js',
+                            `https://unpkg.com/web-ifc@${WEB_IFC_VERSION}/web-ifc-api.js`,
+                            `https://cdn.jsdelivr.net/npm/web-ifc@${WEB_IFC_VERSION}/web-ifc-api.js`
+                        ];
+                        for (const src of sources) {
+                            try {
+                                mod = await import(src);
+                                window.__WEB_IFC_CDN__ = src.substring(0, src.lastIndexOf('/') + 1);
+                                break;
+                            } catch (e) {
+                                console.debug('web-ifc import failed:', src, e.message);
+                            }
+                        }
+                    }
+                    if (!mod) { console.warn('web-ifc not available'); return; }
+
+                    const IfcAPI = mod.IfcAPI || (mod.default && mod.default.IfcAPI) || mod.default;
+                    if (!IfcAPI) { console.warn('IfcAPI class not found in module'); return; }
+
+                    this.ifcApi = new IfcAPI();
+                    const wasmDir = await this.resolveWasmDir(WEB_IFC_VERSION);
+                    this.ifcApi.SetWasmPath(wasmDir);
+                    await this.ifcApi.Init();
+                    console.log('web-ifc engine initialized (WASM from', wasmDir + ')');
+                } catch (err) {
+                    console.warn('web-ifc init failed, will use fallback:', err);
+                    this.ifcApi = null;
+                }
+            },
+
+            async resolveWasmDir(version) {
+                const locals = ['/', '/lib/'];
+                for (const dir of locals) {
+                    try {
+                        const res = await fetch(dir + 'web-ifc.wasm', { method: 'HEAD' });
+                        if (res.ok) return dir;
+                    } catch (e) { /* not found */ }
+                }
+                if (window.__WEB_IFC_CDN__) return window.__WEB_IFC_CDN__;
+                return `https://unpkg.com/web-ifc@${version}/`;
+            },
+
+            disposeModel() {
+                if (!this.model) return;
+                this.scene.remove(this.model);
+                this.model.traverse(child => {
+                    if (child.isMesh) {
+                        child.geometry.dispose();
+                        if (child.material.dispose) child.material.dispose();
+                    }
+                });
+                this.model = null;
+            },
+
+            async loadWithWebIfc(file) {
+                loadingText.innerHTML = `<div class="spinner"></div><div>Parsing ${file.name} with web-ifc...</div>
+                    <div style="font-size:11px;color:#94a3b8;margin-top:8px;">
+                    Size: ${(file.size / 1024 / 1024).toFixed(2)} MB</div>`;
+
+                const arrayBuffer = await file.arrayBuffer();
+                const data = new Uint8Array(arrayBuffer);
+                const modelID = this.ifcApi.OpenModel(data);
+
+                this.disposeModel();
+                this.model = new THREE.Group();
+                this.model.name = file.name;
+                let meshCount = 0;
+
+                this.ifcApi.StreamAllMeshes(modelID, (mesh) => {
+                    const placed = mesh.geometries;
+                    for (let i = 0; i < placed.size(); i++) {
+                        const pg = placed.get(i);
+                        const geom = this.ifcApi.GetGeometry(modelID, pg.geometryExpressID);
+
+                        const verts = this.ifcApi.GetVertexArray(
+                            geom.GetVertexData(), geom.GetVertexDataSize());
+                        const indices = this.ifcApi.GetIndexArray(
+                            geom.GetIndexData(), geom.GetIndexDataSize());
+
+                        if (verts.length === 0 || indices.length === 0) {
+                            try { geom.delete(); } catch (_) {}
+                            continue;
+                        }
+
+                        // Vertices are interleaved: x,y,z, nx,ny,nz (6 floats per vertex)
+                        const vertexCount = verts.length / 6;
+                        const positions = new Float32Array(vertexCount * 3);
+                        const normals = new Float32Array(vertexCount * 3);
+                        for (let v = 0; v < vertexCount; v++) {
+                            positions[v * 3]     = verts[v * 6];
+                            positions[v * 3 + 1] = verts[v * 6 + 1];
+                            positions[v * 3 + 2] = verts[v * 6 + 2];
+                            normals[v * 3]       = verts[v * 6 + 3];
+                            normals[v * 3 + 1]   = verts[v * 6 + 4];
+                            normals[v * 3 + 2]   = verts[v * 6 + 5];
+                        }
+
+                        const bufGeom = new THREE.BufferGeometry();
+                        bufGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                        bufGeom.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+                        bufGeom.setIndex(new THREE.BufferAttribute(indices, 1));
+
+                        const c = pg.color;
+                        const material = new THREE.MeshPhongMaterial({
+                            color: new THREE.Color(c.x, c.y, c.z),
+                            opacity: c.w,
+                            transparent: c.w < 1,
+                            side: THREE.DoubleSide
+                        });
+
+                        const threeMesh = new THREE.Mesh(bufGeom, material);
+                        threeMesh.applyMatrix4(new THREE.Matrix4().fromArray(pg.flatTransformation));
+                        threeMesh.userData = { expressID: mesh.expressID };
+                        this.model.add(threeMesh);
+                        meshCount++;
+
+                        try { geom.delete(); } catch (_) {}
+                    }
+                });
+
+                // Center the model at the origin (IFC files use real-world coordinates).
+                // Use IQR outlier detection on mesh bottom-Y values so stray elements
+                // (e.g. IFCBUILDINGELEMENTPROXY at the IFC origin) don't prevent the
+                // building from being placed on the grid.
+                const box = new THREE.Box3().setFromObject(this.model);
+                const center = box.getCenter(new THREE.Vector3());
+                let groundY = box.min.y;
+
+                const meshBottoms = [];
+                this.model.traverse(child => {
+                    if (child.isMesh) {
+                        const cb = new THREE.Box3().setFromObject(child);
+                        if (!cb.isEmpty()) meshBottoms.push(cb.min.y);
+                    }
+                });
+
+                if (meshBottoms.length > 10) {
+                    meshBottoms.sort((a, b) => a - b);
+                    const q1 = meshBottoms[Math.floor(meshBottoms.length * 0.25)];
+                    const q3 = meshBottoms[Math.floor(meshBottoms.length * 0.75)];
+                    const iqr = q3 - q1;
+                    const lowerFence = q1 - 1.5 * iqr;
+                    const inliers = meshBottoms.filter(y => y >= lowerFence);
+                    if (inliers.length > 0) groundY = inliers[0];
+                }
+
+                this.model.position.set(-center.x, -groundY, -center.z);
+
+                this.scene.add(this.model);
+                this.fitToFrame();
+
+                // Parse text for entity info (used by info panel / double-click)
+                const text = new TextDecoder().decode(data);
+                this.ifcData = this.parseIFC(text);
+
+                this.ifcApi.CloseModel(modelID);
+
+                loading.classList.add('hidden');
+                infoContent.innerHTML = `
+                    <div class="info-item"><span class="info-label">File:</span><span class="info-value">${file.name}</span></div>
+                    <div class="info-item"><span class="info-label">Size:</span><span class="info-value">${(file.size / 1024 / 1024).toFixed(2)} MB</span></div>
+                    <div class="info-item"><span class="info-label">Meshes:</span><span class="info-value">${meshCount}</span></div>
+                    <div class="info-item"><span class="info-label">Entities:</span><span class="info-value">${this.ifcData.entities.length}</span></div>
+                    <div class="info-item"><span class="info-label">Engine:</span><span class="status-badge status-success">web-ifc (That Open Company)</span></div>
+                `;
+                infoPanel.classList.remove('hidden');
+                console.log('IFC loaded with web-ifc:', meshCount, 'meshes,', this.ifcData.entities.length, 'entities');
+            },
+
             async loadIFC(file) {
                 if (!this.scene) await this.init();
 
@@ -285,35 +413,13 @@
                     </div>`;
                 infoPanel.classList.add('hidden');
 
-                // If external web-ifc-viewer loaded successfully, delegate to it for real geometry
-                if (this.external) {
+                // Try real geometry with web-ifc engine (That Open Company)
+                if (this.ifcApi) {
                     try {
-                        // Many builds expose loadIfc or loadIfcUrl or loadIfcFromFile
-                        if (typeof this.external.loadIfc === 'function') {
-                            await this.external.loadIfc(file);
-                        } else if (typeof this.external.loadIfcUrl === 'function') {
-                            // convert file to blob URL
-                            const url = URL.createObjectURL(file);
-                            await this.external.loadIfcUrl(url);
-                            URL.revokeObjectURL(url);
-                        } else if (this.external.IFC && typeof this.external.IFC.loadIfc === 'function') {
-                            await this.external.IFC.loadIfc(file);
-                        } else {
-                            throw new Error('External viewer API missing loadIfc function');
-                        }
-
-                        // External viewer manages its own UI; populate info panel minimally
-                        infoContent.innerHTML = `
-                            <div class="info-item"><span class="info-label">File:</span><span class="info-value">${file.name}</span></div>
-                            <div class="info-item"><span class="info-label">Size:</span><span class="info-value">${(file.size / 1024 / 1024).toFixed(2)} MB</span></div>
-                            <div class="info-item"><span class="info-label">Status:</span><span class="status-badge status-success">Loaded with web-ifc-viewer</span></div>
-                        `;
-                        infoPanel.classList.remove('hidden');
-                        loading.classList.add('hidden');
+                        await this.loadWithWebIfc(file);
                         return;
                     } catch (err) {
-                        console.warn('External viewer failed to load IFC, falling back:', err);
-                        // fall through to lightweight fallback
+                        console.warn('web-ifc geometry loading failed, using fallback:', err);
                     }
                 }
 
@@ -469,30 +575,28 @@
             },
 
             fitToFrame() {
-                if (this.external && typeof this.external.fitBounds === 'function') {
-                    try { this.external.fitBounds(); return; } catch (e) { console.warn('external fitBounds failed', e); }
-                }
                 if (!this.model) return;
                 const box = new THREE.Box3().setFromObject(this.model);
                 const size = box.getSize(new THREE.Vector3());
+                const center = box.getCenter(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z) || 50;
                 const fov = this.camera.fov * (Math.PI / 180);
                 this.distance = Math.abs(maxDim / Math.sin(fov / 2)) * 1.5;
+                this.cameraTarget.copy(center);
                 this.rotation = { x: 0.5, y: 0.5 };
+
+                // Scale grid to fit the model
+                if (this.gridHelper) {
+                    this.scene.remove(this.gridHelper);
+                    const gridSize = Math.max(200, maxDim * 3);
+                    this.gridHelper = new THREE.GridHelper(gridSize, 50, 0x334155, 0x1e293b);
+                    this.scene.add(this.gridHelper);
+                }
+
                 this.updateCameraPosition();
             },
 
             toggleWireframe() {
-                if (this.external && this.external.IFC) {
-                    // try external API
-                    try {
-                        if (this.external.ifcManager && typeof this.external.ifcManager.setWasmPath !== 'function') {
-                            // some versions expose toggle
-                            if (typeof this.external.toggleAllWires === 'function') { this.external.toggleAllWires(); return; }
-                        }
-                    } catch (e) { console.warn('external toggle wireframe failed', e); }
-
-                }
                 this.wireframe = !this.wireframe;
                 if (this.model) {
                     this.model.traverse((child) => {
@@ -502,46 +606,48 @@
             },
 
             toggleGrid() {
-                // Delegate to external viewer grid toggle if available
-                if (this.external) {
-                    try {
-                        if (typeof this.external.toggleGrid === 'function') { this.external.toggleGrid(); return; }
-                    } catch (e) { console.warn('external toggleGrid failed', e); }
-                }
                 this.gridVisible = !this.gridVisible;
                 if (this.gridHelper) this.gridHelper.visible = this.gridVisible;
                 if (this.axesHelper) this.axesHelper.visible = this.gridVisible;
             },
 
             onDoubleClick(event) {
-                if (!this.model || !this.ifcData) {
+                if (!this.model) {
                     infoPanel.classList.add('hidden');
                     return;
                 }
-                
+
                 this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
                 this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
                 this.raycaster.setFromCamera(this.mouse, this.camera);
                 const intersects = this.raycaster.intersectObject(this.model, true);
-                
+
                 if (intersects.length > 0) {
                     const object = intersects[0].object;
                     const userData = object.userData;
-                    
-                    let html = `
-                        <div class="info-item"><span class="info-label">Type:</span><span class="info-value">${userData.type || 'Unknown'}</span></div>
-                        <div class="info-item"><span class="info-label">Count:</span><span class="info-value">${userData.count || 1}</span></div>
-                    `;
-                    
-                    if (userData.type) {
-                        const examples = this.ifcData.entities.filter(e => e.type === userData.type).slice(0, 5);
-                        html += `<div class="ifc-data"><strong style="font-size:12px;">Examples:</strong><br>`;
-                        examples.forEach(e => {
-                            html += `<div class="ifc-element">#${e.id} ${e.type.substring(0, 20)}</div>`;
-                        });
-                        html += `</div>`;
+                    let html = '';
+
+                    if (userData.expressID != null && this.ifcData) {
+                        const entity = this.ifcData.entities.find(e => e.id === String(userData.expressID));
+                        html = `
+                            <div class="info-item"><span class="info-label">Express ID:</span><span class="info-value">#${userData.expressID}</span></div>
+                            <div class="info-item"><span class="info-label">Type:</span><span class="info-value">${entity ? entity.type : 'Unknown'}</span></div>
+                        `;
+                    } else {
+                        html = `
+                            <div class="info-item"><span class="info-label">Type:</span><span class="info-value">${userData.type || 'Unknown'}</span></div>
+                            <div class="info-item"><span class="info-label">Count:</span><span class="info-value">${userData.count || 1}</span></div>
+                        `;
+                        if (userData.type && this.ifcData) {
+                            const examples = this.ifcData.entities.filter(e => e.type === userData.type).slice(0, 5);
+                            html += `<div class="ifc-data"><strong style="font-size:12px;">Examples:</strong><br>`;
+                            examples.forEach(e => {
+                                html += `<div class="ifc-element">#${e.id} ${e.type.substring(0, 20)}</div>`;
+                            });
+                            html += `</div>`;
+                        }
                     }
-                    
+
                     infoContent.innerHTML = html;
                     infoPanel.classList.remove('hidden');
                 }

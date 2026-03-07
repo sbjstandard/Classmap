@@ -1,31 +1,35 @@
-# Download web-ifc-viewer and web-ifc.wasm into wwwroot for local serving
+# Download web-ifc (That Open Company) JS module + WASM into wwwroot for local serving
 # Run this script from the repository root in PowerShell (Windows)
+# This avoids CDN dependency at runtime and ensures reliable IFC geometry loading.
 
 $ErrorActionPreference = 'Stop'
+$WEB_IFC_VERSION = '0.0.44'
 
-$libDir = Join-Path -Path $PSScriptRoot -ChildPath "..\wwwroot\lib" | Resolve-Path -ErrorAction Ignore
-if (-not $libDir) {
-    New-Item -ItemType Directory -Force -Path "wwwroot\lib" | Out-Null
+$libDir = Join-Path -Path $PSScriptRoot -ChildPath "..\wwwroot\lib"
+if (-not (Test-Path $libDir)) {
+    New-Item -ItemType Directory -Force -Path $libDir | Out-Null
 }
 
-Write-Host "Downloading web-ifc-viewer (module)..."
-$viewerUrl = 'https://cdn.jsdelivr.net/npm/web-ifc-viewer@latest/dist/index.es.js'
-$viewerPath = 'wwwroot\lib\web-ifc-viewer.js'
+Write-Host "Downloading web-ifc@$WEB_IFC_VERSION JS module..."
+$jsUrl = "https://unpkg.com/web-ifc@$WEB_IFC_VERSION/web-ifc-api.js"
+$jsPath = 'wwwroot\lib\web-ifc-api.js'
 try {
-    Invoke-WebRequest -Uri $viewerUrl -OutFile $viewerPath -UseBasicParsing -ErrorAction Stop
-    Write-Host "Saved web-ifc-viewer -> $viewerPath"
+    Invoke-WebRequest -Uri $jsUrl -OutFile $jsPath -UseBasicParsing -ErrorAction Stop
+    Write-Host "Saved web-ifc-api.js -> $jsPath"
 } catch {
-    Write-Warning "Failed to download web-ifc-viewer from $viewerUrl: $_"
+    Write-Warning "Failed to download web-ifc-api.js from $jsUrl : $_"
 }
 
-Write-Host "Downloading web-ifc.wasm (WASM)..."
-$wasmUrl = 'https://unpkg.com/web-ifc@0.0.38/web-ifc.wasm'
-$wasmPath = 'wwwroot\web-ifc.wasm'
+Write-Host "Downloading web-ifc@$WEB_IFC_VERSION WASM binary..."
+$wasmUrl = "https://unpkg.com/web-ifc@$WEB_IFC_VERSION/web-ifc.wasm"
+$wasmPath = 'wwwroot\lib\web-ifc.wasm'
 try {
     Invoke-WebRequest -Uri $wasmUrl -OutFile $wasmPath -UseBasicParsing -ErrorAction Stop
     Write-Host "Saved web-ifc.wasm -> $wasmPath"
 } catch {
-    Write-Warning "Failed to download web-ifc.wasm from $wasmUrl: $_"
+    Write-Warning "Failed to download web-ifc.wasm from $wasmUrl : $_"
 }
 
-Write-Host "Done. If downloads succeeded, restart your dev server to serve the new files."
+Write-Host ""
+Write-Host "Done. Restart your dev server to serve the new files."
+Write-Host "The viewer will prefer these local files over CDN automatically."
