@@ -13,6 +13,12 @@ const app = {
     validationRun: null,
     validationViewerWindow: null,
     validationInitialized: false,
+    ifcAutofixAssistant: null,
+    validationModelOriginal: null,
+    validationModelPatched: null,
+    validationFixProposals: [],
+    validationAppliedFixes: [],
+    validationPatchReport: null,
 
     // Initialize the application
     init() {
@@ -2864,6 +2870,9 @@ const app = {
         if (!this.ifcValidator && window.IfcValidator) {
             this.ifcValidator = new window.IfcValidator();
         }
+        if (!this.ifcAutofixAssistant && window.IfcAutofixAssistant) {
+            this.ifcAutofixAssistant = new window.IfcAutofixAssistant();
+        }
 
         if (this.validationInitialized) return;
 
@@ -2882,6 +2891,16 @@ const app = {
         bindFilter('ifc-validation-filter-rule');
         bindFilter('ifc-validation-filter-type');
         bindFilter('ifc-validation-filter-search');
+
+        const bindFixFilter = (id) => {
+            const el = document.getElementById(id);
+            el?.addEventListener('input', () => this.renderFixList());
+            el?.addEventListener('change', () => this.renderFixList());
+        };
+        bindFixFilter('ifc-fix-filter-category');
+        bindFixFilter('ifc-fix-filter-rule');
+        bindFixFilter('ifc-fix-filter-type');
+        bindFixFilter('ifc-fix-filter-search');
 
         this.validationInitialized = true;
     },
@@ -2917,6 +2936,14 @@ const app = {
         document.getElementById('ifc-validation-filter-rule').innerHTML = '<option value="all">All</option>';
         document.getElementById('ifc-validation-filter-type').innerHTML = '<option value="all">All</option>';
         document.getElementById('ifc-validation-filter-search').value = '';
+        document.getElementById('ifc-autofix-card').classList.add('hidden');
+        document.getElementById('ifc-fix-list').innerHTML = '';
+        document.getElementById('ifc-autofix-summary').innerHTML = '';
+        this.validationModelOriginal = null;
+        this.validationModelPatched = null;
+        this.validationFixProposals = [];
+        this.validationAppliedFixes = [];
+        this.validationPatchReport = null;
     },
 
     async runIfcValidation() {
@@ -2936,6 +2963,13 @@ const app = {
 
         try {
             this.validationRun = await this.ifcValidator.validateIfcFile(this.validationIfcFile);
+            this.validationModelOriginal = await this.ifcValidator.buildModelIndex(this.validationIfcFile);
+            this.validationModelPatched = null;
+            this.validationFixProposals = [];
+            this.validationAppliedFixes = [];
+            this.validationPatchReport = null;
+            document.getElementById('ifc-autofix-card').classList.remove('hidden');
+            this.renderAutofixSummary();
             this.renderValidationSummary();
             this.populateValidationFilters();
             this.renderValidationIssues();
@@ -3006,6 +3040,161 @@ const app = {
                 </div>
             </div>
         `).join('');
+    },
+
+
+    async proposeIfcFixes() {
+        if (!this.validationModelOriginal || !this.ifcAutofixAssistant || !this.ifcValidator) {
+            this.showToast('Run validation first', 'error');
+            return;
+        }
+
+        try {
+            await this.ifcAutofixAssistant.ensureConfigLoaded();
+            await this.ifcValidator.ensureConfigLoaded();
+            this.validationFixProposals = this.ifcAutofixAssistant.buildProposals(this.validationModelOriginal, this.ifcValidator.profile);
+            this.populateFixFilters();
+            this.renderFixList();
+            this.renderAutofixSummary();
+            this.showToast(`Generated ${this.validationFixProposals.length} proposals`, 'success');
+        } catch (error) {
+            console.error('Autofix proposal failed', error);
+            this.showToast('Failed to generate fix proposals: ' + error.message, 'error');
+        }
+    },
+
+    populateFixFilters() {
+        const ruleSelect = document.getElementById('ifc-fix-filter-rule');
+        const typeSelect = document.getElementById('ifc-fix-filter-type');
+        const rules = Array.from(new Set(this.validationFixProposals.map(f => f.ruleId))).sort();
+        const types = Array.from(new Set(this.validationFixProposals.map(f => f.ifcType))).sort();
+        ruleSelect.innerHTML = '<option value="all">All</option>' + rules.map(r => `<option value="${r}">${r}</option>`).join('');
+        typeSelect.innerHTML = '<option value="all">All</option>' + types.map(t => `<option value="${t}">${t}</option>`).join('');
+    },
+
+    getFilteredFixes() {
+        const category = document.getElementById('ifc-fix-filter-category').value;
+        const ruleId = document.getElementById('ifc-fix-filter-rule').value;
+        const ifcType = document.getElementById('ifc-fix-filter-type').value;
+        const search = document.getElementById('ifc-fix-filter-search').value.toLowerCase().trim();
+
+        return this.validationFixProposals.filter(f => {
+            if (category !== 'all' && f.originCategory !== category) return false;
+            if (ruleId !== 'all' && f.ruleId !== ruleId) return false;
+            if (ifcType !== 'all' && f.ifcType !== ifcType) return false;
+            if (search) {
+                const hay = `${f.title} ${f.targetPath} ${f.reason} ${f.objectName} ${f.ruleId}`.toLowerCase();
+                if (!hay.includes(search)) return false;
+            }
+            return true;
+        });
+    },
+
+    renderFixList() {
+        const list = document.getElementById('ifc-fix-list');
+        if (!this.validationFixProposals.length) {
+            list.innerHTML = '<div class="validation-empty">No fix proposals yet. Click "Propose Fixes".</div>';
+            return;
+        }
+
+        const fixes = this.getFilteredFixes();
+        if (!fixes.length) {
+            list.innerHTML = '<div class="validation-empty">No fix proposals match current filters.</div>';
+            return;
+        }
+
+        list.innerHTML = fixes.map(f => `
+            <div class="validation-issue-item">
+                <div class="validation-issue-head">
+                    <strong>${f.title}</strong>
+                    <span class="validation-badge ${f.autoApplicable ? 'info' : 'warning'}">${f.originCategory}</span>
+                </div>
+                <div>${f.ruleId} · ${f.operationType} · confidence ${f.confidence}</div>
+                <div class="validation-fix-preview">${f.targetPath}: <code>${f.beforeValue ?? '∅'}</code> → <code>${f.afterValue ?? '∅'}</code></div>
+                <div class="validation-issue-meta">${f.ifcType} #${f.expressId}${f.objectName ? ` · ${f.objectName}` : ''}</div>
+                <label class="validation-fix-select"><input type="checkbox" ${f.selected ? 'checked' : ''} ${f.autoApplicable ? '' : 'disabled'} onchange="app.toggleFixSelection('${f.fixId}', this.checked)"> Apply</label>
+            </div>
+        `).join('');
+    },
+
+    toggleFixSelection(fixId, checked) {
+        const fix = this.validationFixProposals.find(f => f.fixId === fixId);
+        if (!fix || !fix.autoApplicable) return;
+        fix.selected = checked;
+        this.renderAutofixSummary();
+    },
+
+    renderAutofixSummary() {
+        const root = document.getElementById('ifc-autofix-summary');
+        if (!root) return;
+        const proposals = this.validationFixProposals || [];
+        const safe = proposals.filter(p => p.autoApplicable && p.originCategory !== 'guided_suggestion' && p.originCategory !== 'review_only').length;
+        const guided = proposals.filter(p => p.originCategory === 'guided_suggestion').length;
+        const reviewOnly = proposals.filter(p => p.originCategory === 'review_only').length;
+        const selected = proposals.filter(p => p.selected && p.autoApplicable).length;
+        const beforeIssues = this.validationRun?.summary?.totalIssues ?? 0;
+        const afterIssues = this.validationPatchReport?.summary?.patchedIssues ?? beforeIssues;
+
+        root.innerHTML = `
+            <div class="validation-summary-item"><div class="label">SAFE proposals</div><div class="value">${safe}</div></div>
+            <div class="validation-summary-item"><div class="label">Guided</div><div class="value">${guided}</div></div>
+            <div class="validation-summary-item"><div class="label">Review-only</div><div class="value">${reviewOnly}</div></div>
+            <div class="validation-summary-item"><div class="label">Selected SAFE</div><div class="value">${selected}</div></div>
+            <div class="validation-summary-item"><div class="label">Issues before</div><div class="value">${beforeIssues}</div></div>
+            <div class="validation-summary-item"><div class="label">Issues after</div><div class="value">${afterIssues}</div></div>
+        `;
+    },
+
+    async applySelectedIfcFixes() {
+        if (!this.validationModelOriginal || !this.validationFixProposals.length || !this.ifcAutofixAssistant) {
+            this.showToast('Generate fix proposals first', 'error');
+            return;
+        }
+
+        await this.ifcValidator.ensureConfigLoaded();
+        const originalSummary = this.validationRun?.summary;
+        const model = structuredClone(this.validationModelOriginal);
+        model.objectIndex = new Map(model.objectIndex);
+        model.entities = new Map(model.entities);
+        model.typeByOccurrence = new Map(model.typeByOccurrence);
+
+        const applyResult = this.ifcAutofixAssistant.applySelectedFixes(model, this.validationFixProposals);
+        this.validationModelPatched = applyResult.patchedModel;
+        this.validationAppliedFixes = applyResult.appliedFixes;
+
+        this.validationRun = this.ifcValidator.validateModel(this.validationModelPatched, { fileName: this.validationIfcFile?.name || 'unknown.ifc' });
+        this.renderValidationSummary();
+        this.populateValidationFilters();
+        this.renderValidationIssues();
+
+        this.validationPatchReport = this.ifcAutofixAssistant.buildPatchReport({
+            fileName: this.validationIfcFile?.name || 'unknown.ifc',
+            originalSummary,
+            patchedSummary: this.validationRun.summary,
+            proposals: this.validationFixProposals,
+            appliedFixes: this.validationAppliedFixes
+        });
+        this.renderAutofixSummary();
+        this.showToast(`Applied ${applyResult.summary.totalApplied} fixes and reran validation`, 'success');
+    },
+
+    exportIfcPatchReportJson() {
+        if (!this.validationPatchReport) {
+            this.showToast('Apply safe fixes first to create a patch report', 'error');
+            return;
+        }
+        const baseName = (this.validationIfcFile?.name || 'ifc').replace(/\.ifc$/i, '');
+        this.downloadValidationReport(JSON.stringify(this.validationPatchReport, null, 2), `${baseName}_patch-report.json`, 'application/json');
+    },
+
+    exportIfcPatchReportCsv() {
+        if (!this.validationPatchReport || !this.ifcAutofixAssistant) {
+            this.showToast('Apply safe fixes first to create a patch report', 'error');
+            return;
+        }
+        const baseName = (this.validationIfcFile?.name || 'ifc').replace(/\.ifc$/i, '');
+        const csv = this.ifcAutofixAssistant.exportPatchReportCsv(this.validationPatchReport);
+        this.downloadValidationReport(csv, `${baseName}_patch-report.csv`, 'text/csv');
     },
 
     async openValidationIfcViewer() {

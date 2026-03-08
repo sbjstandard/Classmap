@@ -870,6 +870,42 @@
 
                                 <div id="ifc-validation-issues" class="validation-issues-list"></div>
                             </div>
+
+                            <div class="validation-card hidden" id="ifc-autofix-card">
+                                <h4>4) Normalization + Autofix Assistant</h4>
+                                <div class="validation-actions" style="margin-bottom: 0.75rem;">
+                                    <button class="btn btn-primary" id="ifc-autofix-propose-btn" onclick="app.proposeIfcFixes()">Propose Fixes</button>
+                                    <button class="btn btn-secondary" id="ifc-autofix-apply-btn" onclick="app.applySelectedIfcFixes()">Apply Selected SAFE Fixes</button>
+                                    <button class="btn btn-secondary" onclick="app.exportIfcPatchReportJson()">Export Patch JSON</button>
+                                    <button class="btn btn-secondary" onclick="app.exportIfcPatchReportCsv()">Export Patch CSV</button>
+                                </div>
+                                <div id="ifc-autofix-summary" class="validation-summary-grid"></div>
+                                <div class="validation-filters" style="margin-top: 0.75rem; margin-bottom: 0.75rem;">
+                                    <div class="form-group">
+                                        <label for="ifc-fix-filter-category">Category</label>
+                                        <select id="ifc-fix-filter-category">
+                                            <option value="all">All</option>
+                                            <option value="source_normalization">Source normalization</option>
+                                            <option value="standards_autofix">Standards autofix</option>
+                                            <option value="guided_suggestion">Guided suggestion</option>
+                                            <option value="review_only">Review only</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ifc-fix-filter-rule">Rule</label>
+                                        <select id="ifc-fix-filter-rule"><option value="all">All</option></select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ifc-fix-filter-type">IFC Type</label>
+                                        <select id="ifc-fix-filter-type"><option value="all">All</option></select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="ifc-fix-filter-search">Search</label>
+                                        <input id="ifc-fix-filter-search" type="text" placeholder="title, path, reason...">
+                                    </div>
+                                </div>
+                                <div id="ifc-fix-list" class="validation-issues-list"></div>
+                            </div>
                         </div>
                     </section>
 
@@ -1189,6 +1225,7 @@
     </div>
 
     <script src="js/ifc-validator.js"></script>
+    <script src="js/ifc-autofix.js"></script>
     <script src="js/app.js"></script>
     <script src="js/admin.js"></script>
 </body>
