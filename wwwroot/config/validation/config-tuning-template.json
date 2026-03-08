@@ -1,0 +1,12 @@
+{
+  "source_normalization_candidates": [],
+  "autofix_phase1_candidates": [],
+  "unsafe_ideas_to_reject": [],
+  "project_profile_overrides": [],
+  "evidence_requirements": {
+    "minimum_occurrences_for_new_mapping": 3,
+    "minimum_distinct_models": 2,
+    "require_skipped_reason_or_residual_reference": true,
+    "forbid_weak_tfm_inference": true
+  }
+}
