@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "Source Normalization Phase-1 Default",
   "property_name_canonicalization": [
     {
@@ -50,12 +50,6 @@
     }
   ],
   "safe_revit_backfills": [
-    {
-      "normalizationId": "source_norm_revit_common_reference_from_name",
-      "strategy": "from_colon_delimited_name",
-      "targetPset": "Pset_ElementCommon",
-      "targetProperty": "Reference"
-    },
     {
       "normalizationId": "source_norm_revit_space_reference",
       "strategy": "space_reference_from_name_longname",
