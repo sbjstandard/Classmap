@@ -1,0 +1,113 @@
+{
+  "version": "1.0.0",
+  "name": "Phase-1 Standards Autofix Pack",
+  "component_occurrence_entity_scope": [
+    "IfcDistributionElement",
+    "IfcBuildingElement",
+    "IfcFurnishingElement"
+  ],
+  "canonical_ref_property_names": [
+    "RefPriSysLoc",
+    "RefPriSysOcc",
+    "RefPriSysComp",
+    "RefPriSysClass",
+    "RefPriSysNo1",
+    "RefPriSysNo2",
+    "RefCompOcc",
+    "RefCompOccNo",
+    "RefCompType",
+    "RefCompClass",
+    "RefCompTypeNo1",
+    "RefCompTypeNo2",
+    "RefCompRole",
+    "RefString"
+  ],
+  "move_vs_copy_policy": "copy",
+  "identification_property_alias_map": {
+    "ComponentCode": "RefCompClass"
+  },
+  "canonical_property_name_map": {
+    "CompCode": "RefCompClass"
+  },
+  "rename_in_place_vs_copy_policy": "rename_in_place",
+  "split_field_names": [
+    "RefPriSysLoc",
+    "RefPriSysOcc",
+    "RefPriSysComp",
+    "RefPriSysClass",
+    "RefPriSysNo1",
+    "RefPriSysNo2",
+    "RefCompOcc",
+    "RefCompOccNo",
+    "RefCompType",
+    "RefCompClass",
+    "RefCompTypeNo1",
+    "RefCompTypeNo2",
+    "RefCompRole"
+  ],
+  "forbidden_prefix_tokens_by_field": {
+    "RefPriSysLoc": ["++", "+"],
+    "RefPriSysOcc": ["="],
+    "RefCompOcc": ["-"],
+    "RefCompClass": ["+", "=", "-", "%", "#"]
+  },
+  "combined_id_target_path": "NONS_Reference.RefString",
+  "tfm_profile": "minimum",
+  "combined_id_source_priority": ["RefPriSysLoc", "RefPriSysOcc", "RefCompOcc"],
+  "allow_overwrite_derived_combined_id": false,
+  "numeric_level2_fields": ["RefPriSysNo1", "RefPriSysNo2", "RefCompOccNo", "RefCompTypeNo1"],
+  "padding_rules_by_field": {
+    "RefCompTypeNo1": "preserve"
+  },
+  "text_first_policy": true,
+  "component_code_pattern": "^[A-Za-z]{1,3}",
+  "allow_legacy_two_letter_component_codes": true,
+  "component_code_source_precedence": ["RefCompType", "RefCompOcc"],
+  "component_type_pattern": "(\\d+)$",
+  "preserve_source_zero_padding": true,
+  "component_code_authority_order": ["occurrence", "type"],
+  "allow_identifier_rewrite": false,
+  "type_binding_strategy": "rel_defines_by_type",
+  "safe_rules": [
+    {
+      "ruleId": "NS8360-2_2021__4.1__nons_reference_on_occurrences",
+      "fix_operation_type": "ensure_property_set"
+    },
+    {
+      "ruleId": "NS8360-2_2021__4.4__no_signs_in_split_fields",
+      "fix_operation_type": "strip_prefix_sign",
+      "split_field_names": [
+        "RefPriSysLoc", "RefPriSysOcc", "RefPriSysComp", "RefPriSysClass", "RefPriSysNo1", "RefPriSysNo2",
+        "RefCompOcc", "RefCompOccNo", "RefCompType", "RefCompClass", "RefCompTypeNo1", "RefCompTypeNo2", "RefCompRole"
+      ],
+      "forbidden_prefix_tokens_by_field": {
+        "RefPriSysLoc": ["++", "+"],
+        "RefPriSysOcc": ["="],
+        "RefCompOcc": ["-"],
+        "RefCompClass": ["+", "=", "-", "%", "#"]
+      }
+    },
+    {
+      "ruleId": "NS8360-2_2021__5.2__aggregate_with_defined_signs_and_dots",
+      "fix_operation_type": "compose_combined_id",
+      "combined_id_target_path": "NONS_Reference.RefString",
+      "tfm_profile": "minimum",
+      "combined_id_source_priority": ["RefPriSysLoc", "RefPriSysOcc", "RefCompOcc"],
+      "allow_overwrite_derived_combined_id": false
+    },
+    {
+      "ruleId": "NS8360-2_2021__5.3.5__component_code_required",
+      "fix_operation_type": "derive_from_other_fields"
+    },
+    {
+      "ruleId": "NS8360-2_2021__5.3.5__component_type_number_required",
+      "fix_operation_type": "derive_from_other_fields"
+    }
+  ],
+  "guided_rules": [
+    "NS8360-2_2021__4.2__ref_prefix_for_identification_properties",
+    "NS8360-2_2021__4.2-5.4__standard_property_names",
+    "NS8360-2_2021__5.3.1__aggregated_text_and_level2_numeric_option",
+    "NS3457-7_2021__6.2.4.1__occurrence_and_type_share_component_code"
+  ]
+}

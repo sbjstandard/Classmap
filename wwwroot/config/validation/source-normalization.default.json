@@ -1,0 +1,67 @@
+{
+  "version": "1.0.0",
+  "name": "Source Normalization Phase-1 Default",
+  "property_name_canonicalization": [
+    {
+      "normalizationId": "source_norm_fi_kohde_omistajan_tiedot",
+      "psetName": "FI_Kohde",
+      "sourceName": "Omistajan tiedot",
+      "targetName": "OmistajanTiedot"
+    },
+    {
+      "normalizationId": "source_norm_fi_suunnittelija_paivamaara",
+      "psetName": "FI_Suunnittelija",
+      "sourceName": "Paivamaara",
+      "targetName": "Päivämäärä"
+    },
+    {
+      "normalizationId": "source_norm_fi_rh1_vaestonsuojan_koko",
+      "psetName": "FI_RH1",
+      "sourceName": "Väestonsuojan koko",
+      "targetName": "VäestönsuojanKoko"
+    }
+  ],
+  "safe_value_normalization": [
+    {
+      "normalizationId": "source_norm_trim_semicolon_list",
+      "operation": "trim_semicolon_list",
+      "psetName": "NONS_Reference",
+      "fieldName": "RefClass1"
+    },
+    {
+      "normalizationId": "source_norm_parse_comma_decimal",
+      "operation": "parse_comma_decimal",
+      "psetName": "NONS_Reference",
+      "fieldName": "RefPriSysNo1",
+      "targetType": "numeric"
+    },
+    {
+      "normalizationId": "source_norm_dash_to_null",
+      "operation": "dash_to_null",
+      "psetName": "NONS_Reference",
+      "fieldName": "RefCompTypeNo2",
+      "placeholderWhitelist": true
+    },
+    {
+      "normalizationId": "source_norm_fire_rating_spacing",
+      "operation": "fire_rating_spacing",
+      "psetName": "Pset_DoorCommon",
+      "fieldName": "FireRating"
+    }
+  ],
+  "safe_revit_backfills": [
+    {
+      "normalizationId": "source_norm_revit_common_reference_from_name",
+      "strategy": "from_colon_delimited_name",
+      "targetPset": "Pset_ElementCommon",
+      "targetProperty": "Reference"
+    },
+    {
+      "normalizationId": "source_norm_revit_space_reference",
+      "strategy": "space_reference_from_name_longname",
+      "targetPset": "Pset_SpaceCommon",
+      "targetProperty": "Reference",
+      "appliesToIfcType": ["IfcSpace"]
+    }
+  ]
+}

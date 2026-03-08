@@ -37,7 +37,10 @@
         async validateIfcFile(file) {
             await this.ensureConfigLoaded();
             const model = await this.buildModelIndex(file);
+            return this.validateModel(model, { fileName: file?.name || 'unknown.ifc' });
+        }
 
+        validateModel(model, options = {}) {
             const enabledRules = (this.rulePack.rules || []).filter(r => r.enabled);
             const issues = [];
             for (const rule of enabledRules) {
@@ -48,7 +51,7 @@
             const summary = this.buildSummary(issues, model);
             this.lastRun = {
                 timestamp: new Date().toISOString(),
-                fileName: file?.name || 'unknown.ifc',
+                fileName: options.fileName || 'unknown.ifc',
                 rulePackVersion: this.rulePack.version || 'unknown',
                 rulePackName: this.rulePack.name || 'unknown',
                 profileVersion: this.profile.version || 'unknown',
@@ -174,6 +177,7 @@
                 const propsFlat = this.flattenPropertiesForEntity(psets, propertiesByPset, propById);
                 const globalId = this.extractSingleQuoted(entity.statement, 1) || null;
                 const name = this.extractSingleQuoted(entity.statement, 3) || this.extractSingleQuoted(entity.statement, 2) || null;
+                const longName = this.extractSingleQuoted(entity.statement, 4) || null;
 
                 const item = {
                     expressId: entity.id,
@@ -181,6 +185,7 @@
                     ifcTypeUpper: entity.type,
                     globalId,
                     name,
+                    longName,
                     propertySets: psets,
                     properties: propsFlat
                 };
