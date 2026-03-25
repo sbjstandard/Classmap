@@ -59,6 +59,23 @@ public class ImportExportController : ControllerBase
     }
 
     /// <summary>
+    /// Import crosswalks from CSV.
+    /// CSV columns: SourceStandardID, SourceCode, TargetStandardID, TargetCode, RelationshipType
+    /// </summary>
+    [HttpPost("crosswalks/import")]
+    public async Task<ActionResult<ImportResult>> ImportCrosswalks([FromBody] ImportRequest request)
+    {
+        var result = await _importExportService.ImportCrosswalksFromCSV(request.CsvContent);
+
+        if (result.Success || result.Imported > 0)
+        {
+            return Ok(result);
+        }
+
+        return BadRequest(result);
+    }
+
+    /// <summary>
     /// Get mapping coverage statistics
     /// </summary>
     [HttpGet("coverage")]

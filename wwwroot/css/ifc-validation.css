@@ -28,17 +28,18 @@
     border: 1px solid var(--border, #e5e7eb);
     border-radius: 8px;
     padding: 0.65rem;
-    background: #f8fafc;
+    background: color-mix(in srgb, var(--bg-card) 6%, white);
 }
 
 .validation-summary-item .label {
     font-size: 0.8rem;
-    color: #64748b;
+    color: #4b5563;
 }
 
 .validation-summary-item .value {
     font-size: 1.25rem;
     font-weight: 700;
+    color: #1e293b;
 }
 
 .validation-filters {
@@ -62,7 +63,7 @@
 }
 
 .validation-issue-item:hover {
-    background: #f8fafc;
+    background: color-mix(in srgb, var(--bg-card) 10%, white);
 }
 
 .validation-issue-item:last-child {
@@ -83,17 +84,17 @@
     text-transform: uppercase;
 }
 
-.validation-badge.error { background: #fee2e2; color: #b91c1c; }
-.validation-badge.warning { background: #fef3c7; color: #92400e; }
-.validation-badge.info { background: #dbeafe; color: #1d4ed8; }
+.validation-badge.error { background: color-mix(in srgb, var(--accessibility-green) 16%, white); color: var(--accessibility-green); }
+.validation-badge.warning { background: color-mix(in srgb, var(--pink) 18%, white); color: #9b2c46; }
+.validation-badge.info { background: color-mix(in srgb, var(--primary-light) 18%, white); color: var(--primary); }
 
 .validation-empty {
     padding: 1rem;
-    color: #64748b;
+    color: var(--text-muted);
 }
 
 .validation-issue-meta {
-    color: #475569;
+    color: #4b5563;
     font-size: 0.86rem;
     margin-top: 0.35rem;
 }

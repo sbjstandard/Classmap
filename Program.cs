@@ -1,5 +1,6 @@
 using ClassMap;
 using ClassMap.Services.AuthService;
+using ClassMap.Services.EmailService;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -34,6 +35,8 @@ builder.Services.AddScoped<ClassMap.Services.DataValidationService>();
 builder.Services.AddScoped<ClassMap.Services.CodeMatchingService>();
 builder.Services.AddScoped<ClassMap.Services.ImportExportService>();
 builder.Services.AddScoped<ClassMap.Services.IfcEnrichmentService>();
+builder.Services.AddScoped<ClassMap.Services.UserAdminService.IUserAdminService, ClassMap.Services.UserAdminService.UserAdminService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 var app = builder.Build();
 

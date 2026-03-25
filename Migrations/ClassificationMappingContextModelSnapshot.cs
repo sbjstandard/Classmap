@@ -45,7 +45,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("ApiKeyID");
 
-                    b.ToTable("ApiKeys", (string)null);
+                    b.ToTable("ApiKeys");
                 });
 
             modelBuilder.Entity("ClassMap.Models.ClassificationCode", b =>
@@ -84,16 +84,16 @@ namespace ClassMap.Migrations
 
                     b.HasKey("ClassificationCodeID");
 
-                    b.ToTable("ClassificationCodes", (string)null);
+                    b.ToTable("ClassificationCodes");
                 });
 
             modelBuilder.Entity("ClassMap.Models.Crosswalk", b =>
                 {
-                    b.Property<short>("CrosswalkID")
+                    b.Property<int>("CrosswalkID")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("smallint");
+                        .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("CrosswalkID"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CrosswalkID"));
 
                     b.Property<DateTime?>("AddedDate")
                         .HasColumnType("datetime2");
@@ -121,7 +121,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("CrosswalkID");
 
-                    b.ToTable("Crosswalks", (string)null);
+                    b.ToTable("Crosswalks");
                 });
 
             modelBuilder.Entity("ClassMap.Models.FailedLoginAttempt", b =>
@@ -140,7 +140,50 @@ namespace ClassMap.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FailedLoginAttempts", (string)null);
+                    b.ToTable("FailedLoginAttempts");
+                });
+
+            modelBuilder.Entity("ClassMap.Models.InviteToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("InviteTokens");
                 });
 
             modelBuilder.Entity("ClassMap.Models.Item", b =>
@@ -157,7 +200,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("ItemID");
 
-                    b.ToTable("Items", (string)null);
+                    b.ToTable("Items");
                 });
 
             modelBuilder.Entity("ClassMap.Models.Standard", b =>
@@ -188,7 +231,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("StandardID");
 
-                    b.ToTable("Standards", (string)null);
+                    b.ToTable("Standards");
                 });
 
             modelBuilder.Entity("ClassMap.Models.User", b =>
@@ -250,7 +293,7 @@ namespace ClassMap.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("ClassMap.Models.UserToken", b =>
@@ -282,7 +325,7 @@ namespace ClassMap.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserTokens", (string)null);
+                    b.ToTable("UserTokens");
                 });
 
             modelBuilder.Entity("ClassMap.Models.UserToken", b =>

@@ -16,25 +16,51 @@ using System.Security.Claims;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly ClassMap.Services.UserAdminService.IUserAdminService _userAdminService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, ClassMap.Services.UserAdminService.IUserAdminService userAdminService)
     {
         _authService = authService;
+        _userAdminService = userAdminService;
     }
 
     [HttpPost("register")]
     public async Task<ActionResult<ServiceResponse<int>>> Register(UserRegister request)
     {
+        var role = "Customer";
+
+        if (!string.IsNullOrEmpty(request.InviteToken))
+        {
+            var validation = await _userAdminService.ValidateInviteToken(request.InviteToken);
+            if (!validation.Success)
+            {
+                return BadRequest(new ServiceResponse<int> { Success = false, Message = validation.Message });
+            }
+
+            if (!validation.Data!.Email.Equals(request.Email, StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new ServiceResponse<int> { Success = false, Message = "Email does not match the invite." });
+            }
+
+            role = validation.Data.Role;
+        }
+
         var response = await _authService.Register(
             new User
             {
                 Email = request.Email,
+                Role = role,
             },
             request.Password);
 
         if (!response.Success)
         {
             return BadRequest(response);
+        }
+
+        if (!string.IsNullOrEmpty(request.InviteToken))
+        {
+            await _userAdminService.MarkInviteUsed(request.InviteToken);
         }
 
         return Ok(response);

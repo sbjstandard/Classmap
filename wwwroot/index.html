@@ -9,9 +9,9 @@
     <link rel="stylesheet" href="css/admin.css">
     <link rel="stylesheet" href="css/ifc-enrichment.css">
     <link rel="stylesheet" href="css/ifc-validation.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/ns3451-explorer.css">
+    <link rel="stylesheet" href="css/user-admin.css">
+    <!-- Arial is the Standard Norge web font (no external load needed) -->
 </head>
 <body>
     <div id="app">
@@ -55,6 +55,7 @@
 
                 <!-- Register Form -->
                 <form id="register-form" class="login-form hidden">
+                    <div id="invite-banner" class="invite-banner hidden"></div>
                     <div class="form-group">
                         <label for="reg-email">Email</label>
                         <input type="email" id="reg-email" name="email" required autocomplete="email">
@@ -102,14 +103,14 @@
                     <span class="brand">ClassMap</span>
                 </div>
                 <nav class="sidebar-nav">
-                    <a href="#" class="nav-item active" data-section="dashboard">
+                    <a href="#" class="nav-item active" data-section="ns3451">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="3" width="7" height="7"/>
-                            <rect x="14" y="3" width="7" height="7"/>
-                            <rect x="14" y="14" width="7" height="7"/>
-                            <rect x="3" y="14" width="7" height="7"/>
+                            <circle cx="18" cy="18" r="3"/>
+                            <circle cx="6" cy="6" r="3"/>
+                            <path d="M13 6h3a2 2 0 0 1 2 2v7"/>
+                            <line x1="6" y1="9" x2="6" y2="21"/>
                         </svg>
-                        <span>Dashboard</span>
+                        <span>Classification Explorer</span>
                     </a>
                     <a href="#" class="nav-item" data-section="items">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -141,14 +142,6 @@
                         </svg>
                         <span>Standards</span>
                     </a>
-                    <a href="#" class="nav-item" data-section="browser">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="3" y1="9" x2="21" y2="9"/>
-                            <line x1="9" y1="21" x2="9" y2="9"/>
-                        </svg>
-                        <span>Classification Browser</span>
-                    </a>
                     <a href="#" class="nav-item" data-section="translator">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M5 8l6 6"/>
@@ -159,14 +152,6 @@
                             <path d="M14 18h6"/>
                         </svg>
                         <span>Translator</span>
-                    </a>
-                    <a href="#" class="nav-item" data-section="mapper">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="2" y1="12" x2="22" y2="12"/>
-                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                        </svg>
-                        <span>Code Mapper</span>
                     </a>
                     <a href="#" class="nav-item" data-section="ifc-enrichment">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -191,6 +176,15 @@
                         </svg>
                         <span>Database Admin</span>
                     </a>
+                    <a href="#" class="nav-item" data-section="user-admin">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                        <span>User Admin</span>
+                    </a>
                 </nav>
                 <div class="sidebar-footer">
                     <button id="logout-btn" class="nav-item">
@@ -207,7 +201,7 @@
             <!-- Main Content -->
             <main class="main-content">
                 <header class="content-header">
-                    <h2 id="section-title">Dashboard</h2>
+                    <h2 id="section-title">NS 3451 Explorer</h2>
                     <div class="header-actions">
                         <div class="search-box">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -223,138 +217,35 @@
                 </header>
 
                 <div class="content-body">
-                    <!-- Dashboard Section -->
-                    <section id="dashboard-section" class="content-section active">
-                        <div class="stats-grid">
-                            <div class="stat-card">
-                                <div class="stat-icon items">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                                    </svg>
-                                </div>
-                                <div class="stat-info">
-                                    <span class="stat-value" id="stat-items">-</span>
-                                    <span class="stat-label">Items</span>
-                                </div>
+                    <!-- Classification Crosswalk Explorer Section -->
+                    <section id="ns3451-section" class="content-section active">
+                        <div class="ns3451-explorer">
+                            <!-- Standard selector cards -->
+                            <div id="explorer-standard-cards" class="explorer-standard-cards">
+                                <!-- Populated dynamically by app.renderExplorerStandardCards() -->
                             </div>
-                            <div class="stat-card">
-                                <div class="stat-icon codes">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <polyline points="16 18 22 12 16 6"/>
-                                        <polyline points="8 6 2 12 8 18"/>
-                                    </svg>
-                                </div>
-                                <div class="stat-info">
-                                    <span class="stat-value" id="stat-codes">-</span>
-                                    <span class="stat-label">Classification Codes</span>
-                                </div>
-                            </div>
-                            <div class="stat-card">
-                                <div class="stat-icon crosswalks">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="18" y1="20" x2="18" y2="10"/>
-                                        <line x1="12" y1="20" x2="12" y2="4"/>
-                                        <line x1="6" y1="20" x2="6" y2="14"/>
-                                    </svg>
-                                </div>
-                                <div class="stat-info">
-                                    <span class="stat-value" id="stat-crosswalks">-</span>
-                                    <span class="stat-label">Crosswalks</span>
-                                </div>
-                            </div>
-                            <div class="stat-card">
-                                <div class="stat-icon standards">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                        <polyline points="14 2 14 8 20 8"/>
-                                    </svg>
-                                </div>
-                                <div class="stat-info">
-                                    <span class="stat-value" id="stat-standards">-</span>
-                                    <span class="stat-label">Standards</span>
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- Quick Actions -->
-                        <div class="quick-actions">
-                            <h3>Quick Actions</h3>
-                            <div class="action-buttons">
-                                <button class="btn btn-primary" onclick="app.showMappingCoveragePanel()">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                                        <path d="M18 20V10M12 20V4M6 20v-6"/>
-                                    </svg>
-                                    View Coverage
-                                </button>
-                                <button class="btn btn-secondary" onclick="app.exportCodes()">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
-                                    </svg>
-                                    Export Codes
-                                </button>
-                                <button class="btn btn-secondary" onclick="app.exportCrosswalks()">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
-                                    </svg>
-                                    Export Crosswalks
-                                </button>
-                                <button class="btn btn-accent" onclick="app.checkDataQuality()">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                                        <polyline points="22 4 12 14.01 9 11.01"/>
-                                    </svg>
-                                    Check Quality
-                                </button>
-                                <button class="btn" onclick="app.showRecentActivityPanel()">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <polyline points="12 6 12 12 16 14"/>
-                                    </svg>
-                                    Recent Activity
-                                </button>
-                            </div>
-                        </div>
+                            <p class="explorer-intro">Select a code to explore crosswalks to other standards. Click a mapped code to explore further.</p>
 
-                        <!-- Coverage Panel (Hidden by default) -->
-                        <div id="coverage-panel" class="panel hidden">
-                            <div class="panel-header">
-                                <h3>Mapping Coverage</h3>
-                                <button class="btn-close" onclick="document.getElementById('coverage-panel').classList.add('hidden')">×</button>
-                            </div>
-                            <div class="panel-body">
-                                <div id="coverage-summary" class="coverage-summary"></div>
-                                <div id="coverage-details" class="coverage-details"></div>
-                            </div>
-                        </div>
+                            <!-- Breadcrumb trail -->
+                            <div id="explorer-breadcrumb" class="explorer-breadcrumb hidden"></div>
 
-                        <!-- Recent Activity Panel (Hidden by default) -->
-                        <div id="activity-panel" class="panel hidden">
-                            <div class="panel-header">
-                                <h3>Recent Activity</h3>
-                                <button class="btn-close" onclick="document.getElementById('activity-panel').classList.add('hidden')">×</button>
-                            </div>
-                            <div class="panel-body">
-                                <div id="activity-list" class="activity-list"></div>
-                            </div>
-                        </div>
-
-                        <div class="quick-actions">
-                            <h3>Quick Actions</h3>
-                            <div class="action-buttons">
-                                <button class="btn btn-secondary" onclick="app.showSection('mapper')">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="2" y1="12" x2="22" y2="12"/>
-                                    </svg>
-                                    Map Classification Code
-                                </button>
-                                <button class="btn btn-secondary" onclick="app.showSection('items')">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="12" y1="5" x2="12" y2="19"/>
-                                        <line x1="5" y1="12" x2="19" y2="12"/>
-                                    </svg>
-                                    Add New Item
-                                </button>
+                            <!-- Chain of step columns -->
+                            <div id="explorer-chain" class="explorer-chain">
+                                <!-- Step 0: base standard codes (always present) -->
+                                <div class="explorer-step" id="explorer-step-0">
+                                    <div class="step-header">
+                                        <div class="step-standard-label" id="explorer-step0-label">—</div>
+                                        <input type="text" class="step-search" id="ns3451-search"
+                                               placeholder="Search codes..." oninput="app.filterNs3451Codes()">
+                                    </div>
+                                    <div class="step-codes" id="ns3451-codes-list">
+                                        <div class="step-loading">
+                                            <div class="spinner"></div>Loading…
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Dynamic mapping steps are appended here -->
                             </div>
                         </div>
                     </section>
@@ -499,64 +390,6 @@
                         </div>
                     </section>
 
-                    <!-- Classification Browser Section -->
-                    <section id="browser-section" class="content-section hidden">
-                        <div class="browser-container">
-                            <div class="browser-header">
-                                <div class="form-group">
-                                    <label for="browser-standard">Select Standard</label>
-                                    <select id="browser-standard" onchange="app.loadBrowserCodes()">
-                                        <option value="">Choose a standard to browse...</option>
-                                    </select>
-                                </div>
-                                <div class="browser-search">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="11" cy="11" r="8"/>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                                    </svg>
-                                    <input type="text" id="browser-search" placeholder="Filter codes..." oninput="app.filterBrowserCodes()">
-                                </div>
-                            </div>
-                            <!-- Breadcrumb Trail -->
-                            <div id="browser-breadcrumb" class="browser-breadcrumb hidden"></div>
-                            <div class="browser-layout">
-                                <!-- Left Panel: Code List -->
-                                <div class="browser-panel browser-list">
-                                    <div class="panel-header">
-                                        <h4>Classification Codes</h4>
-                                        <span id="browser-count" class="badge">0</span>
-                                    </div>
-                                    <div class="panel-body" id="browser-codes-list">
-                                        <div class="empty-state">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <polyline points="16 18 22 12 16 6"/>
-                                                <polyline points="8 6 2 12 8 18"/>
-                                            </svg>
-                                            <p>Select a standard to view its classification codes</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Right Panel: Mappings (clickable for drill-down) -->
-                                <div class="browser-panel browser-mappings">
-                                    <div class="panel-header">
-                                        <h4>Mapped Classifications</h4>
-                                    </div>
-                                    <div class="panel-body" id="browser-mappings-list">
-                                        <div class="empty-state">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <line x1="18" y1="20" x2="18" y2="10"/>
-                                                <line x1="12" y1="20" x2="12" y2="4"/>
-                                                <line x1="6" y1="20" x2="6" y2="14"/>
-                                            </svg>
-                                            <p>Select a code to view its mappings</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
                     <!-- Translator Section -->
                     <section id="translator-section" class="content-section hidden">
                         <div class="translator-container">
@@ -665,66 +498,6 @@
                         </div>
                     </section>
 
-                    <!-- Code Mapper Section -->
-                    <section id="mapper-section" class="content-section hidden">
-                        <div class="mapper-container">
-                            <h3>Classification Code Mapper</h3>
-                            <p class="mapper-description">Map a classification code from one standard to another using crosswalk relationships.</p>
-                            <div class="mapper-form">
-                                <div class="mapper-row">
-                                    <div class="form-group">
-                                        <label for="source-standard">Source Standard</label>
-                                        <select id="source-standard" required>
-                                            <option value="">Select Standard</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="source-code">Source Code</label>
-                                        <input type="text" id="source-code" placeholder="Enter code" required>
-                                    </div>
-                                </div>
-                                <div class="mapper-arrow">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="5" y1="12" x2="19" y2="12"/>
-                                        <polyline points="12 5 19 12 12 19"/>
-                                    </svg>
-                                </div>
-                                <div class="mapper-row">
-                                    <div class="form-group">
-                                        <label for="target-standard">Target Standard</label>
-                                        <select id="target-standard" required>
-                                            <option value="">Select Standard</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <button class="btn btn-primary btn-full" onclick="app.mapCode()">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="2" y1="12" x2="22" y2="12"/>
-                                    </svg>
-                                    Map Code
-                                </button>
-                            </div>
-                            <div id="mapper-result" class="mapper-result hidden">
-                                <h4>Mapping Result</h4>
-                                <div class="result-card">
-                                    <div class="result-field">
-                                        <span class="result-label">Code:</span>
-                                        <span id="result-code" class="result-value"></span>
-                                    </div>
-                                    <div class="result-field">
-                                        <span class="result-label">Name:</span>
-                                        <span id="result-name" class="result-value"></span>
-                                    </div>
-                                    <div class="result-field">
-                                        <span class="result-label">Description:</span>
-                                        <span id="result-description" class="result-value"></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
                     <!-- IFC Enrichment Section -->
                     <section id="ifc-enrichment-section" class="content-section hidden">
                         <div class="enrichment-container">
@@ -733,7 +506,7 @@
                                     <h3>🔌 IFC File Enrichment</h3>
                                     <p class="enrichment-description">Upload an IFC file and automatically add classification codes from your chosen standard (RDS, OmniClass, Uniclass, etc.)</p>
                                 </div>
-                                <a href="/ifc-viewer.html" target="_blank" class="btn btn-secondary" style="text-decoration: none;">
+                                <a href="/ifc-viewer-basic.html" target="_blank" class="btn btn-secondary" style="text-decoration: none;">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                         <circle cx="12" cy="12" r="3"/>
@@ -1198,6 +971,76 @@
                             </div>
                         </div>
                     </section>
+
+                    <!-- User Admin Section -->
+                    <section id="user-admin-section" class="content-section hidden">
+                        <div class="user-admin-container">
+                            <div class="user-admin-header">
+                                <div class="user-admin-stats" id="user-admin-stats"></div>
+                                <div class="user-admin-actions">
+                                    <button class="btn btn-primary" onclick="app.userAdmin.showInviteDialog()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                            <circle cx="8.5" cy="7" r="4"/>
+                                            <line x1="20" y1="8" x2="20" y2="14"/>
+                                            <line x1="23" y1="11" x2="17" y2="11"/>
+                                        </svg>
+                                        Invite User
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="app.userAdmin.loadUsers()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                            <polyline points="23 4 23 10 17 10"/>
+                                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                                        </svg>
+                                        Refresh
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Invites Panel -->
+                            <div class="ua-invites-panel">
+                                <h4>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                                        <polyline points="22,6 12,13 2,6"/>
+                                    </svg>
+                                    Pending Invitations
+                                </h4>
+                                <div class="data-table-container">
+                                    <table class="data-table" id="invite-list-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Email</th>
+                                                <th>Role</th>
+                                                <th>Status</th>
+                                                <th>Expires</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="invite-list-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Users Table -->
+                            <h4 style="margin-top: 2rem; margin-bottom: 1rem;">All Users</h4>
+                            <div class="data-table-container">
+                                <table class="data-table" id="user-admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Email</th>
+                                            <th>Role</th>
+                                            <th>Created</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="user-admin-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </main>
         </div>
@@ -1228,5 +1071,6 @@
     <script src="js/ifc-autofix.js"></script>
     <script src="js/app.js"></script>
     <script src="js/admin.js"></script>
+    <script src="js/user-admin.js"></script>
 </body>
 </html>

@@ -104,6 +104,16 @@ namespace ClassMap.Controllers
             return _context.ClassificationCodes.Any(e => e.ClassificationCodeID == id);
         }
 
+        // GET: api/ClassificationCodes/by-standard/5
+        [HttpGet("by-standard/{standardId}")]
+        public async Task<ActionResult<IEnumerable<ClassificationCode>>> GetByStandard(byte standardId)
+        {
+            return await _context.ClassificationCodes
+                .Where(c => c.StandardID == standardId)
+                .OrderBy(c => c.Code)
+                .ToListAsync();
+        }
+
         // GET: api/ClassificationCodes/FindByStandardAndCode
         [HttpGet("FindByStandardAndCode")]
         public async Task<ActionResult<short>> GetClassificationCodeID(byte standardID, string code)

@@ -36,7 +36,7 @@
 .upload-area:hover,
 .upload-area.drag-over {
     border-color: var(--primary);
-    background: rgba(99, 102, 241, 0.05);
+    background: rgba(0, 199, 133, 0.05);
 }
 
 .upload-prompt {

@@ -30,8 +30,8 @@
 }
 
 .admin-tab.active {
-    color: #6366f1;
-    border-bottom-color: #6366f1;
+    color: #00C785;
+    border-bottom-color: #00C785;
     background: #f0f9ff;
 }
 
@@ -45,12 +45,12 @@
 
 /* Quick Add Panel */
 .quick-add-panel {
-    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    background: linear-gradient(135deg, #00C785 0%, #006152 100%);
     color: white;
     padding: 2rem;
     border-radius: 12px;
     margin-bottom: 2rem;
-    box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 10px 30px rgba(0, 199, 133, 0.3);
 }
 
 .quick-add-panel h3 {
@@ -112,12 +112,12 @@
 }
 
 .bulk-import-container:hover {
-    border-color: #6366f1;
+    border-color: #00C785;
     background: #f8fafc;
 }
 
 .bulk-import-container.dragover {
-    border-color: #6366f1;
+    border-color: #00C785;
     background: #eef2ff;
     border-style: solid;
 }
@@ -156,7 +156,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1.5rem;
-    background: #6366f1;
+    background: #00C785;
     color: white;
     border-radius: 8px;
     cursor: pointer;
@@ -167,7 +167,7 @@
 .file-input-label:hover {
     background: #4f46e5;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 199, 133, 0.3);
 }
 
 /* Template Downloads */
@@ -183,7 +183,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    color: #6366f1;
+    color: #00C785;
     text-decoration: none;
     font-size: 0.875rem;
     font-weight: 600;
@@ -195,7 +195,7 @@
 
 .template-link:hover {
     background: #eef2ff;
-    border-color: #6366f1;
+    border-color: #00C785;
 }
 
 .template-link svg {
@@ -251,7 +251,7 @@
 .editable-cell textarea {
     width: 100%;
     padding: 0.5rem;
-    border: 2px solid #6366f1;
+    border: 2px solid #00C785;
     border-radius: 6px;
     font-family: inherit;
 }
@@ -306,7 +306,7 @@
     background: #f8fafc;
     border: 2px dashed #cbd5e1;
     border-radius: 8px;
-    color: #6366f1;
+    color: #00C785;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -319,12 +319,12 @@
 
 .add-row-btn:hover {
     background: #eef2ff;
-    border-color: #6366f1;
+    border-color: #00C785;
 }
 
 /* Smart Form */
 .smart-form {
-    background: white;
+    background: var(--bg-card);
     border-radius: 12px;
     padding: 2rem;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -345,7 +345,7 @@
 
 .form-field label {
     font-weight: 600;
-    color: #1e293b;
+    color: var(--text-secondary);
     font-size: 0.875rem;
 }
 
@@ -353,9 +353,11 @@
 .form-field select,
 .form-field textarea {
     padding: 0.75rem;
-    border: 2px solid #e2e8f0;
+    border: 2px solid var(--border);
     border-radius: 8px;
     font-family: inherit;
+    background: var(--bg-dark);
+    color: var(--text-primary);
     transition: all 0.2s ease;
 }
 
@@ -363,28 +365,28 @@
 .form-field select:focus,
 .form-field textarea:focus {
     outline: none;
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    border-color: #00C785;
+    box-shadow: 0 0 0 3px rgba(0, 199, 133, 0.1);
 }
 
 .form-field.required label::after {
     content: " *";
-    color: #ef4444;
+    color: var(--danger);
 }
 
 .form-field small {
-    color: #64748b;
+    color: var(--text-muted);
     font-size: 0.75rem;
 }
 
 .form-field.error input,
 .form-field.error select,
 .form-field.error textarea {
-    border-color: #ef4444;
+    border-color: var(--danger);
 }
 
 .form-field.error .error-message {
-    color: #ef4444;
+    color: var(--danger);
     font-size: 0.75rem;
     display: flex;
     align-items: center;
@@ -392,7 +394,7 @@
 }
 
 .form-field.success input {
-    border-color: #10b981;
+    border-color: var(--success);
 }
 
 /* Validation Indicators */
@@ -526,7 +528,7 @@
 
 .progress-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+    background: linear-gradient(90deg, #00C785 0%, #006152 100%);
     transition: width 0.3s ease;
     border-radius: 4px;
 }
@@ -604,7 +606,7 @@
 .validation-rules li svg {
     width: 16px;
     height: 16px;
-    color: #6366f1;
+    color: #00C785;
 }
 
 /* Relationship Builder */
@@ -628,7 +630,7 @@
 
 .relationship-arrow {
     font-size: 1.5rem;
-    color: #6366f1;
+    color: #00C785;
     font-weight: bold;
 }
 

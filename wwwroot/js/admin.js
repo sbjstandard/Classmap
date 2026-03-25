@@ -192,7 +192,7 @@ const admin = {
 
     async quickAddCrosswalk() {
         const standards = await app.api('Standards');
-        
+
         const html = `
             <form id="quick-add-crosswalk-form" class="smart-form">
                 <h4>Add Crosswalk Relationship</h4>
@@ -202,7 +202,7 @@ const admin = {
                             <label>Source Standard</label>
                             <select id="source-standard" required onchange="admin.loadCodesForStandard('source', this.value)">
                                 <option value="">Select Standard...</option>
-                                ${standards.map(s => `<option value="${s.standardID}">${s.standardNumber}</option>`).join('')}
+                                ${standards.map(s => `<option value="${s.standardID}">${s.standardNumberDated}</option>`).join('')}
                             </select>
                         </div>
                         <div class="relationship-arrow">?</div>
@@ -210,7 +210,7 @@ const admin = {
                             <label>Target Standard</label>
                             <select id="target-standard" required onchange="admin.loadCodesForStandard('target', this.value)">
                                 <option value="">Select Standard...</option>
-                                ${standards.map(s => `<option value="${s.standardID}">${s.standardNumber}</option>`).join('')}
+                                ${standards.map(s => `<option value="${s.standardID}">${s.standardNumberDated}</option>`).join('')}
                             </select>
                         </div>
                     </div>
@@ -236,6 +236,10 @@ const admin = {
                             </select>
                         </div>
                     </div>
+                </div>
+                <div class="form-field">
+                    <label for="crosswalk-item-id">Item ID <small style="font-weight:normal;color:#64748b;">(leave as 1 for generic mappings)</small></label>
+                    <input type="number" id="crosswalk-item-id" value="1" min="1">
                 </div>
                 <div class="form-field">
                     <label for="crosswalk-notes">Notes (Optional)</label>
@@ -275,7 +279,7 @@ const admin = {
         try {
             const codes = await app.api(`ClassificationCodes/by-standard/${standardId}`);
             select.innerHTML = '<option value="">Select code...</option>' +
-                codes.map(c => `<option value="${c.codeID}">${c.code} - ${c.name}</option>`).join('');
+                codes.map(c => `<option value="${c.classificationCodeID}">${c.code} - ${c.name}</option>`).join('');
             select.disabled = false;
         } catch (error) {
             app.showToast('Error loading codes', 'error');
@@ -399,10 +403,11 @@ const admin = {
 
     async saveCrosswalk() {
         const data = {
-            sourceSystemID: parseInt(document.getElementById('source-standard').value),
-            sourceCodeID: parseInt(document.getElementById('source-code').value),
-            targetSystemID: parseInt(document.getElementById('target-standard').value),
-            targetCodeID: parseInt(document.getElementById('target-code').value),
+            itemID: parseInt(document.getElementById('crosswalk-item-id').value) || 1,
+            sourceSystem: parseInt(document.getElementById('source-standard').value),
+            sourceID: parseInt(document.getElementById('source-code').value),
+            targetSystem: parseInt(document.getElementById('target-standard').value),
+            targetID: parseInt(document.getElementById('target-code').value),
             relationshipType: document.getElementById('relationship-type').value,
             notes: document.getElementById('crosswalk-notes').value || null
         };

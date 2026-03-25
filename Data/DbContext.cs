@@ -46,6 +46,12 @@ public class ClassificationMappingContext : DbContext
         {
             entity.HasKey(e => e.Id);
         });
+
+        modelBuilder.Entity<InviteToken>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Token).IsUnique();
+        });
     }
 
     public DbSet<ClassificationCode> ClassificationCodes { get; set; }
@@ -56,5 +62,6 @@ public class ClassificationMappingContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<UserToken> UserTokens { get; set; }
     public DbSet<FailedLoginAttempt> FailedLoginAttempts { get; set; }
+    public DbSet<InviteToken> InviteTokens { get; set; }
 
 }

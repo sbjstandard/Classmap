@@ -204,6 +204,111 @@ public class ImportExportService
         return report;
     }
 
+    // Import crosswalks from CSV
+    // Expected columns: SourceStandardID, SourceCode, TargetStandardID, TargetCode, RelationshipType
+    // ItemID defaults to 1 (generic) when not specified.
+    public async Task<ImportResult> ImportCrosswalksFromCSV(string csvContent)
+    {
+        var result = new ImportResult();
+        var lines = csvContent.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        if (lines.Length < 2)
+        {
+            result.Errors.Add("CSV file is empty or has no data rows");
+            return result;
+        }
+
+        // Load lookup data once
+        var codes = await _context.ClassificationCodes.ToListAsync();
+        var existingCrosswalks = await _context.Crosswalks
+            .Where(c => c.SourceID != null && c.TargetID != null)
+            .Select(c => new { c.SourceID, c.TargetID })
+            .ToListAsync();
+        var existingPairs = new HashSet<(short, short)>(
+            existingCrosswalks
+                .Where(c => c.SourceID.HasValue && c.TargetID.HasValue)
+                .Select(c => (c.SourceID!.Value, c.TargetID!.Value)));
+
+        // Skip header line
+        for (int i = 1; i < lines.Length; i++)
+        {
+            try
+            {
+                var fields = ParseCsvLine(lines[i]);
+                if (fields.Length < 4)
+                {
+                    result.Errors.Add($"Line {i + 1}: Need at least 4 columns (SourceStandardID, SourceCode, TargetStandardID, TargetCode)");
+                    continue;
+                }
+
+                if (!byte.TryParse(fields[0].Trim(), out var srcStdId) ||
+                    !byte.TryParse(fields[2].Trim(), out var tgtStdId))
+                {
+                    result.Errors.Add($"Line {i + 1}: SourceStandardID and TargetStandardID must be numeric bytes");
+                    continue;
+                }
+
+                var srcCodeStr = fields[1].Trim();
+                var tgtCodeStr = fields[3].Trim();
+
+                if (string.IsNullOrWhiteSpace(srcCodeStr) || string.IsNullOrWhiteSpace(tgtCodeStr))
+                {
+                    result.Errors.Add($"Line {i + 1}: SourceCode and TargetCode are required");
+                    continue;
+                }
+
+                var srcCode = codes.FirstOrDefault(c => c.StandardID == srcStdId && c.Code == srcCodeStr);
+                var tgtCode = codes.FirstOrDefault(c => c.StandardID == tgtStdId && c.Code == tgtCodeStr);
+
+                if (srcCode == null)
+                {
+                    result.Errors.Add($"Line {i + 1}: Source code '{srcCodeStr}' not found in standard {srcStdId}");
+                    continue;
+                }
+                if (tgtCode == null)
+                {
+                    result.Errors.Add($"Line {i + 1}: Target code '{tgtCodeStr}' not found in standard {tgtStdId}");
+                    continue;
+                }
+
+                var srcId = srcCode.ClassificationCodeID;
+                var tgtId = tgtCode.ClassificationCodeID;
+
+                if (existingPairs.Contains((srcId, tgtId)))
+                {
+                    result.Skipped++;
+                    continue;
+                }
+
+                var relType = fields.Length > 4 ? fields[4].Trim() : null;
+
+                _context.Crosswalks.Add(new Crosswalk
+                {
+                    ItemID = 1,
+                    SourceSystem = srcStdId,
+                    SourceID = srcId,
+                    TargetSystem = tgtStdId,
+                    TargetID = tgtId,
+                    RelationshipType = string.IsNullOrWhiteSpace(relType) ? null : relType,
+                    AddedDate = DateTime.UtcNow
+                });
+                existingPairs.Add((srcId, tgtId));
+                result.Imported++;
+            }
+            catch (Exception ex)
+            {
+                result.Errors.Add($"Line {i + 1}: {ex.Message}");
+            }
+        }
+
+        if (result.Imported > 0)
+        {
+            await _context.SaveChangesAsync();
+        }
+
+        return result;
+    }
+
     private string EscapeCsv(string? value)
     {
         if (string.IsNullOrEmpty(value))

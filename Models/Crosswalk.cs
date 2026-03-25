@@ -2,7 +2,7 @@
 {
     public class Crosswalk
     {
-        public short CrosswalkID { get; set; }
+        public int CrosswalkID { get; set; }
         public short ItemID { get; set; }
         public byte SourceSystem { get; set; }
         public short? SourceID { get; set; }

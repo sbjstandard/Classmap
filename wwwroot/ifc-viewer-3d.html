@@ -90,36 +90,36 @@
 </head>
 <body>
     <div id="viewer-container"></div>
-    <a href="/" id="back-button">? Back to ClassMap</a>
+    <a href="/" id="back-button">Back to ClassMap</a>
 
     <div id="toolbar">
-        <div class="toolbar-title">??? IFC 3D Viewer</div>
+        <div class="toolbar-title">IFC 3D Viewer</div>
         
         <div>
             <input type="file" id="file-input" accept=".ifc" />
             <button class="btn" onclick="document.getElementById('file-input').click()">
-                ?? Load IFC File
+                Load IFC File
             </button>
             <button class="btn btn-secondary" id="fit-btn" onclick="ifcViewer.fitToFrame()" disabled>
-                ?? Fit to View
+                Fit to View
             </button>
             <button class="btn btn-secondary" id="wireframe-btn" onclick="ifcViewer.toggleWireframe()" disabled>
-                ?? Toggle Wireframe
+                Toggle Wireframe
             </button>
             <button class="btn btn-secondary" id="grid-btn" onclick="ifcViewer.toggleGrid()" disabled>
-                ? Toggle Grid
+                Toggle Grid
             </button>
             <button class="btn btn-secondary" id="section-btn" onclick="ifcViewer.toggleSection()" disabled>
-                ?? Section View
+                Section View
             </button>
         </div>
 
         <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #334155; font-size: 12px; color: #94a3b8;">
             <strong>Controls:</strong><br>
-            ??? Left drag: Rotate<br>
-            ??? Right drag: Pan<br>
-            ??? Scroll: Zoom<br>
-            ??? Double-click: Select element
+            Left drag: Rotate<br>
+            Right drag: Pan<br>
+            Scroll: Zoom<br>
+            Double-click: Select element
         </div>
     </div>
 
